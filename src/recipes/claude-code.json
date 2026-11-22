@@ -1,0 +1,24 @@
+{
+  "id": "claude-code",
+  "name": "Claude Code",
+  "icon": "🤖",
+  "difficulty": "进阶",
+  "tagline": "Anthropic 官方编程智能体，直接在你电脑上写代码、改文件、跑命令",
+  "homepage": "https://claude.com/product/claude-code",
+  "sourceDocs": "https://docs.claude.com/en/docs/claude-code/setup",
+  "deps": [],
+  "install": {
+    "win": [
+      { "kind": "script-run", "label": "下载官方安装器并安装（约 1-2 分钟）", "command": "irm https://claude.ai/install.ps1 | iex" }
+    ],
+    "mac": [
+      { "kind": "script-run", "label": "下载官方安装器并安装（约 1-2 分钟）", "command": "curl -fsSL https://claude.ai/install.sh | bash" }
+    ]
+  },
+  "verify": { "command": "claude --version", "expectExit": 0 },
+  "postInstall": {
+    "kind": "terminal-login",
+    "command": "claude",
+    "guide": "弹出终端后按提示用浏览器登录你的 Claude 账号，登录完就能用了"
+  }
+}

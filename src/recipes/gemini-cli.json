@@ -1,0 +1,24 @@
+{
+  "id": "gemini-cli",
+  "name": "Gemini CLI",
+  "icon": "✨",
+  "difficulty": "入门",
+  "tagline": "Google 出品，有免费额度，最适合新手入门的编程智能体",
+  "homepage": "https://github.com/google-gemini/gemini-cli",
+  "sourceDocs": "https://www.npmjs.com/package/@google/gemini-cli",
+  "deps": [{ "type": "node", "minVersion": 20 }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 Gemini CLI（走国内镜像，约 2-5 分钟）", "package": "@google/gemini-cli" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 Gemini CLI（约 2-5 分钟）", "package": "@google/gemini-cli" }
+    ]
+  },
+  "verify": { "command": "gemini --version", "expectExit": 0 },
+  "postInstall": {
+    "kind": "terminal-login",
+    "command": "gemini",
+    "guide": "弹出终端后用 Google 账号登录（需要能访问 Google），登录完就能用了"
+  }
+}

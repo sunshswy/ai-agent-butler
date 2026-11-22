@@ -1,0 +1,24 @@
+{
+  "id": "codex-cli",
+  "name": "Codex CLI",
+  "icon": "🧠",
+  "difficulty": "进阶",
+  "tagline": "OpenAI 官方编程智能体，需要 ChatGPT 账号",
+  "homepage": "https://developers.openai.com/codex",
+  "sourceDocs": "https://www.npmjs.com/package/@openai/codex",
+  "deps": [{ "type": "node", "minVersion": 18 }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 Codex CLI（走国内镜像，约 2-5 分钟）", "package": "@openai/codex" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 Codex CLI（约 2-5 分钟）", "package": "@openai/codex" }
+    ]
+  },
+  "verify": { "command": "codex --version", "expectExit": 0 },
+  "postInstall": {
+    "kind": "terminal-login",
+    "command": "codex login",
+    "guide": "弹出终端后用 ChatGPT 账号登录。注意：OpenAI 在国内访问不稳定，需要自己解决网络问题"
+  }
+}

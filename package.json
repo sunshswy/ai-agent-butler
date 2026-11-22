@@ -1,0 +1,25 @@
+{
+  "name": "ai-agent-butler",
+  "productName": "AI智能体管家",
+  "version": "0.1.0",
+  "description": "AI 小白的一键智能体安装器",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/",
+    "dist:win": "electron-builder --win portable nsis",
+    "dist:mac": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.sun4h.ai-agent-butler",
+    "productName": "AI智能体管家",
+    "directories": { "output": "release" },
+    "files": ["src/**/*", "package.json"],
+    "win": { "target": ["portable", "nsis"] },
+    "mac": { "target": ["dmg"], "category": "public.app-category.developer-tools" }
+  }
+}

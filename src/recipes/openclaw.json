@@ -1,0 +1,24 @@
+{
+  "id": "openclaw",
+  "name": "OpenClaw",
+  "icon": "🦞",
+  "difficulty": "进阶",
+  "tagline": "24 小时在线的个人 AI 助理，能接微信、Telegram 当你的员工",
+  "homepage": "https://openclaw.ai",
+  "sourceDocs": "https://docs.openclaw.ai/install",
+  "deps": [{ "type": "node", "minVersion": 24 }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 OpenClaw（走国内镜像，体积较大，约 5-10 分钟）", "package": "openclaw" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 OpenClaw（体积较大，约 5-10 分钟）", "package": "openclaw" }
+    ]
+  },
+  "verify": { "command": "openclaw --version", "expectExit": 0 },
+  "postInstall": {
+    "kind": "terminal-login",
+    "command": "openclaw onboard",
+    "guide": "弹出终端后跟着向导一步步配置（选模型、接聊天软件）。配置比较长，属于进阶玩法"
+  }
+}

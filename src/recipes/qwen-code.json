@@ -1,0 +1,24 @@
+{
+  "id": "qwen-code",
+  "name": "Qwen Code",
+  "icon": "🐧",
+  "difficulty": "入门",
+  "tagline": "阿里通义出品，国内直连不用翻墙，中文支持最好",
+  "homepage": "https://github.com/QwenLM/qwen-code",
+  "sourceDocs": "https://www.npmjs.com/package/@qwen-code/qwen-code",
+  "deps": [{ "type": "node", "minVersion": 18 }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 Qwen Code（走国内镜像，约 2-5 分钟）", "package": "@qwen-code/qwen-code" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 Qwen Code（约 2-5 分钟）", "package": "@qwen-code/qwen-code" }
+    ]
+  },
+  "verify": { "command": "qwen --version", "expectExit": 0 },
+  "postInstall": {
+    "kind": "terminal-login",
+    "command": "qwen",
+    "guide": "弹出终端后按提示登录或填入 API Key（国内直连，不用翻墙）"
+  }
+}
