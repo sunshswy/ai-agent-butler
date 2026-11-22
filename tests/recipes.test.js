@@ -41,6 +41,15 @@ test('npm 包名非法被拒绝（防 cmd 注入）', () => {
   assert.ok(validateRecipe(r).some((e) => e.includes('npm 包名')));
 });
 
+test('fileName 路径遍历被拒绝（安全）', () => {
+  const r = JSON.parse(JSON.stringify(good));
+  r.install.win[0] = { kind: 'download-install', url: 'https://evil.com/a.exe', fileName: '..\\..\\x.exe' };
+  assert.ok(validateRecipe(r).some((e) => e.includes('fileName')));
+  const r2 = JSON.parse(JSON.stringify(good));
+  r2.install.win[0] = { kind: 'download-install', url: 'https://x/node-v24.0.0-x64.msi', fileName: 'node-v24.0.0-x64.msi' };
+  assert.deepEqual(validateRecipe(r2), []);
+});
+
 test('difficulty 只允许 入门/进阶', () => {
   const r = JSON.parse(JSON.stringify(good));
   r.difficulty = '地狱';

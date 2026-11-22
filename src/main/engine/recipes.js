@@ -27,7 +27,10 @@ function validateRecipe(r) {
         if (!s.package) errs.push(`${at} 缺 package`);
         else if (!NPM_NAME_RE.test(s.package)) errs.push(`${at}.package 不是合法 npm 包名`);
       }
-      if (s.kind === 'download-install' && !(s.url && s.fileName)) errs.push(`${at} 缺 url/fileName`);
+      if (s.kind === 'download-install') {
+        if (!(s.url && s.fileName)) errs.push(`${at} 缺 url/fileName`);
+        else if (!/^[A-Za-z0-9._-]+$/.test(s.fileName)) errs.push(`${at}.fileName 只能是纯文件名（防路径遍历）`);
+      }
       for (const u of [s.url, s.checksumUrl]) if (u && !u.startsWith('https://')) errs.push(`${at} 的 URL 必须 https`);
     });
   }

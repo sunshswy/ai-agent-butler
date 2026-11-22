@@ -68,7 +68,8 @@ async function runStep(step, ctx) {
 
   if (step.kind === 'npm-global') {
     let r = await run('npm', ['install', '-g', step.package, '--registry', NPMMIRROR], { timeoutMs: 900000, onOutput });
-    if (r.code !== 0 && NETWORK_RE.test(r.stderr + r.stdout)) {
+    // 网络类失败或镜像缺包（404）都回退官方源
+    if (r.code !== 0 && (NETWORK_RE.test(r.stderr + r.stdout) || /E404|404/.test(r.stderr + r.stdout))) {
       log('国内镜像失败，回退官方源重试');
       r = await run('npm', ['install', '-g', step.package], { timeoutMs: 900000, onOutput });
     }
@@ -91,7 +92,10 @@ async function runStep(step, ctx) {
     await download(step.url, dest, { onProgress: (got, total) => ctx.onDownload && ctx.onDownload(step, got, total) });
     if (step.checksumUrl) {
       const text = httpText ? await httpText(step.checksumUrl) : await streamText(await httpsGet(step.checksumUrl));
-      const line = text.split('\n').find((l) => l.trimEnd().endsWith(step.fileName));
+      // 整行精确匹配文件名，防止 a.msi 误命中 ba.msi
+      const esc = String(step.fileName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`^([0-9a-fA-F]{64})\\s+\\*?${esc}\\s*$`);
+      const line = text.split('\n').find((l) => re.test(l.trim()));
       const expect = line && line.trim().split(/\s+/)[0];
       const got = await sha256(dest);
       if (!expect || expect !== got) {
@@ -100,11 +104,29 @@ async function runStep(step, ctx) {
       log(`校验通过（sha256 前 8 位 ${got.slice(0, 8)}）`);
     }
     if (step.installer === 'msi') {
-      const r = await run('msiexec', ['/i', dest, '/qn', '/norestart'], { timeoutMs: 900000, raw: true });
+      // 非提权进程直接 msiexec /qn 无法弹 UAC（会被 Windows Installer 拒绝），
+      // 必须经 PowerShell Start-Process -Verb RunAs 拉起，用户才会看到授权弹窗
+      const psDest = dest.replace(/'/g, "''");
+      const ps = `$p = Start-Process msiexec.exe -ArgumentList '/i','${psDest}','/qn','/norestart' -Verb RunAs -Wait -PassThru; exit $p.ExitCode`;
+      const r = await run('powershell.exe', ['-NoProfile', '-Command', ps], { timeoutMs: 900000, raw: true });
       if (r.code !== 0 && r.code !== 3010) throw new InstallError(errors.translate({ code: r.code, stderr: r.stderr, kind: 'msi' }), step);
     } else if (step.installer === 'pkg') {
+      // macOS 的 open 只负责拉起安装器就返回，必须轮询等待用户走完图形安装
       await run('open', [dest], { timeoutMs: 60000, raw: true });
       if (step.postHint && ctx.onNotice) ctx.onNotice(step.postHint);
+      if (step.waitCheck) {
+        const parts = String(step.waitCheck).trim().split(/\s+/);
+        const deadline = Date.now() + (step.waitCheckMaxMin || 15) * 60000;
+        let ok = false;
+        while (Date.now() < deadline) {
+          await new Promise((r2) => setTimeout(r2, 5000));
+          const c = await run(parts[0], parts.slice(1), { timeoutMs: 15000 });
+          if (c.code === 0) { ok = true; break; }
+        }
+        if (!ok) {
+          throw new InstallError({ title: '还没检测到安装完成', detail: '安装窗口可能还没走完，或者中途取消了。装完后点"重试"继续。', canRetry: true }, step);
+        }
+      }
     } else {
       throw new InstallError({ title: '内部错误', detail: `未知安装器类型 ${step.installer}`, canRetry: false }, step);
     }

@@ -9,7 +9,7 @@
   "deps": [],
   "install": {
     "win": [
-      { "kind": "script-run", "label": "下载官方安装器并安装（约 1-2 分钟）", "command": "irm https://claude.ai/install.ps1 | iex" }
+      { "kind": "script-run", "label": "下载官方安装器并安装（约 1-2 分钟）", "command": "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; irm https://claude.ai/install.ps1 | iex" }
     ],
     "mac": [
       { "kind": "script-run", "label": "下载官方安装器并安装（约 1-2 分钟）", "command": "curl -fsSL https://claude.ai/install.sh | bash" }

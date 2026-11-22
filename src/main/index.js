@@ -58,7 +58,12 @@ ipcMain.handle('agents:list', () => recipes.map((r) => ({
 })));
 
 ipcMain.handle('agents:install', async (e, id) => {
-  if (busyId) return { ok: false, reason: '一次只能装一个，等当前的装完' };
+  if (busyId) {
+    // 拒绝时也发事件，否则新打开的安装面板会永远空白（用户以为卡死了）
+    const busyMsg = { title: '正在安装别的', detail: '一次只能装一个。先等当前这个装完（或失败）再装下一个。', canRetry: false };
+    if (win && !win.isDestroyed()) win.webContents.send('install:progress', { id, type: 'install-failed', error: busyMsg });
+    return { ok: false, reason: '一次只能装一个，等当前的装完' };
+  }
   const r = recipes.find((x) => x.id === id);
   if (!r) return { ok: false, reason: '没有这个智能体' };
   busyId = id;

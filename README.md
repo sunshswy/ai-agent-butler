@@ -39,7 +39,7 @@
 
 ```bash
 npm install          # 装依赖
-npm test             # 41 个单元测试
+npm test             # 50 个单元测试
 npm start            # 跑起来看看
 npm run dist:win     # 打 Windows 绿色版 + 安装包（release/ 目录）
 npm run dist:mac     # mac dmg 需要在 mac 上跑，或推 tag 走 GitHub Actions

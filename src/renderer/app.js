@@ -6,7 +6,7 @@ const BADGE = {
   not_installed: ['未安装', 'st-none'],
   installing: ['安装中…', 'st-doing'],
   failed: ['安装失败', 'st-fail'],
-  needs_config: ['待登录', 'st-config'],
+  needs_config: ['可使用 · 待登录', 'st-config'],
   ready: ['可以用啦 ✅', 'st-ok'],
 };
 
@@ -30,7 +30,7 @@ function actionsHTML(a) {
     case 'installing':
       return `<button class="btn big" disabled><span class="spinner"></span> 正在安装…</button>`;
     case 'needs_config':
-      return `<button class="btn primary big" data-act="login" data-id="${a.id}">去登录（最后一步）</button>`;
+      return `<button class="btn primary big" data-act="login" data-id="${a.id}">去登录 / 重新登录</button>`;
     case 'ready':
       return `<div class="ready-line">✅ 装好了${a.version ? '（' + escapeHTML(a.version) + '）' : ''}<a href="#" data-act="home" data-id="${a.id}">官网教程</a></div>`;
     default:
@@ -93,6 +93,7 @@ function onProgress(ev) {
     if (ev.index === 0) steps = [];
     steps[ev.index] = { label: ev.label, state: 'doing' };
     renderSteps();
+    $('#panel-retry').style.display = '';
     $('#panel-error').classList.add('hidden');
     $('#panel-success').classList.add('hidden');
   } else if (ev.type === 'step-done') {
@@ -128,6 +129,8 @@ function onProgress(ev) {
   } else if (ev.type === 'install-failed') {
     $('#panel-error-title').textContent = ev.error ? ev.error.title : '安装失败';
     $('#panel-error-detail').textContent = ev.error ? ev.error.detail : '';
+    // busy 拒绝这类错误不可重试（重试也是被拒），把重试按钮藏起来
+    $('#panel-retry').style.display = ev.error && ev.error.canRetry === false ? 'none' : '';
     $('#panel-error').classList.remove('hidden');
   }
 }

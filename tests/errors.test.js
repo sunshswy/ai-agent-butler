@@ -13,8 +13,21 @@ test('ENOENT → 没找到需要的程序', () => {
   assert.equal(r.title, '没找到需要的程序');
 });
 
-test('EACCES → 权限不够', () => {
-  assert.equal(translate({ code: 1, stderr: 'Error: EACCES: permission denied' }).title, '权限不够');
+test('中文 cmd 报错与 9009 退出码也能识别（GBK 解码后）', () => {
+  const r1 = translate({ code: 1, stderr: "'gemini' 不是内部或外部命令，也不是可运行的程序或批处理文件。" });
+  assert.equal(r1.title, '没找到需要的程序');
+  assert.equal(translate({ code: 9009, stderr: '' }).title, '没找到需要的程序');
+});
+
+test('权限错误按平台给人话（mac 不提"授权弹窗"）', () => {
+  const win = translate({ code: 1, stderr: 'EACCES: permission denied', platform: 'win32' });
+  assert.equal(win.title, '权限不够或文件被占用');
+  const mac = translate({ code: 1, stderr: 'EACCES: permission denied', platform: 'darwin' });
+  assert.ok(!mac.detail.includes('授权窗口'), 'mac 没有 UAC 弹窗机制，文案不能撒谎');
+});
+
+test('EACCES → 权限不够或文件被占用', () => {
+  assert.equal(translate({ code: 1, stderr: 'Error: EACCES: permission denied' }).title, '权限不够或文件被占用');
 });
 
 test('msi 用户取消 1602 → 引导点"是"', () => {
