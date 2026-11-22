@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>AI智能体管家</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="banner" class="banner hidden">
+    <span>第一次打开本工具看到蓝色「Windows 已保护你的电脑」？点 <b>更多信息</b> → <b>仍要运行</b> 就行，这是内测版没签名的正常提示，不影响使用。Mac 用户：右键点图标 → 打开。</span>
+    <button id="banner-close" aria-label="知道了">知道了</button>
+  </div>
+
+  <header>
+    <h1>🛠️ AI智能体管家</h1>
+    <p class="sub">点一下按钮，帮你把 AI 智能体装到能用。全程不用敲命令，会弹窗的地方我都提前告诉你。</p>
+  </header>
+
+  <main><div id="cards" class="grid"></div></main>
+
+  <footer>内测版 · 装完的智能体在终端（命令行）里用 · 出问题点「查看日志」把文件发给别人帮忙看</footer>
+
+  <div id="panel-backdrop" class="backdrop hidden">
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="panel-head">
+        <span id="panel-title">安装</span>
+        <button id="panel-close" class="iconbtn" aria-label="关闭">✕</button>
+      </div>
+      <ol id="panel-steps" class="steps"></ol>
+      <div id="panel-download" class="dl hidden"></div>
+      <div id="panel-notice" class="notice hidden"></div>
+      <div id="panel-error" class="errbox hidden">
+        <div id="panel-error-title" class="err-title"></div>
+        <div id="panel-error-detail" class="err-detail"></div>
+        <div class="row">
+          <button id="panel-retry" class="btn primary">重试</button>
+          <button id="panel-log" class="btn">查看日志</button>
+          <button id="panel-cancel" class="btn ghost">先不装了</button>
+        </div>
+      </div>
+      <div id="panel-success" class="okbox hidden">
+        <div class="big">🎉 装好啦！</div>
+        <div id="panel-success-version" class="ver"></div>
+        <div id="panel-success-guide" class="guide"></div>
+        <div class="row">
+          <button id="panel-login" class="btn primary hidden">去登录（最后一步）</button>
+          <button id="panel-done" class="btn">完成</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

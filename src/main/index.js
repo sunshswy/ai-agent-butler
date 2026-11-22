@@ -63,7 +63,8 @@ ipcMain.handle('agents:install', async (e, id) => {
   if (!r) return { ok: false, reason: '没有这个智能体' };
   busyId = id;
   setState(id, { status: 'installing', error: null });
-  const log = createLogger(app.getPath('userData'), id);
+  const logger = createLogger(app.getPath('userData'), id);
+  const log = (l) => logger.log(l); // 注意：logger 是对象，log 才是写日志的函数
   log(`=== 开始安装 ${r.name} (v${app.getVersion()}, ${process.platform}) ===`);
   const send = (ev) => { if (win && !win.isDestroyed()) win.webContents.send('install:progress', { id, ...ev }); };
   try {
