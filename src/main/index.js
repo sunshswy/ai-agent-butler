@@ -101,6 +101,12 @@ ipcMain.handle('agents:post-install', (e, id) => {
   return { ok: true };
 });
 
+ipcMain.handle('agents:refresh', async () => {
+  if (busyId) return { ok: false, reason: '安装中，装完再刷新' };
+  await detectAll();
+  return { ok: true };
+});
+
 ipcMain.handle('agents:open-log', (e, id) => {
   const f = createLogger.lastFile(id);
   if (f) shell.showItemInFolder(f);

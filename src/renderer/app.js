@@ -30,9 +30,11 @@ function actionsHTML(a) {
     case 'installing':
       return `<button class="btn big" disabled><span class="spinner"></span> 正在安装…</button>`;
     case 'needs_config':
-      return `<button class="btn primary big" data-act="login" data-id="${a.id}">去登录 / 重新登录</button>`;
+      return `<button class="btn primary big" data-act="login" data-id="${a.id}">去登录 / 重新登录</button>
+              <button class="btn" data-act="reinstall" data-id="${a.id}" title="已装也可以覆盖重装">重装</button>`;
     case 'ready':
-      return `<div class="ready-line">✅ 装好了${a.version ? '（' + escapeHTML(a.version) + '）' : ''}<a href="#" data-act="home" data-id="${a.id}">官网教程</a></div>`;
+      return `<div class="ready-line">✅ 装好了${a.version ? '（' + escapeHTML(a.version) + '）' : ''}<a href="#" data-act="home" data-id="${a.id}">官网教程</a>
+              <a href="#" data-act="reinstall" data-id="${a.id}">重装</a></div>`;
     default:
       return `<button class="btn big" disabled>检测中…</button>`;
   }
@@ -146,6 +148,11 @@ document.addEventListener('click', (e) => {
       if (a) openPanel(a);
       window.butler.installAgent(id);
       break;
+    case 'reinstall':
+      e.preventDefault();
+      if (a) openPanel(a);
+      window.butler.installAgent(id);
+      break;
     case 'login':
       window.butler.postInstall(id);
       break;
@@ -172,6 +179,16 @@ $('#panel-cancel').addEventListener('click', closePanel);
 $('#panel-close').addEventListener('click', closePanel);
 $('#panel-done').addEventListener('click', closePanel);
 $('#panel-login').addEventListener('click', () => { if (currentId) window.butler.postInstall(currentId); });
+$('#refresh-btn').addEventListener('click', async () => {
+  const b = $('#refresh-btn');
+  b.disabled = true;
+  b.textContent = '检测中…';
+  await window.butler.refresh();
+  agents = await window.butler.listAgents();
+  render();
+  b.disabled = false;
+  b.textContent = '🔄 重新检测已装的';
+});
 $('#banner-close').addEventListener('click', () => {
   $('#banner').classList.add('hidden');
   try { localStorage.setItem('banner-dismissed', '1'); } catch {}
