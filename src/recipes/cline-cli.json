@@ -1,0 +1,35 @@
+{
+  "id": "cline-cli",
+  "name": "Cline CLI",
+  "icon": "🦾",
+  "vendor": "Cline",
+  "tagline": "VS Code 里很火的 Cline 的命令行版，模型随便接",
+  "difficulty": "进阶",
+  "region": "any",
+  "account": "Cline 账号，或者自己的 API Key（Anthropic / OpenAI / OpenRouter 等）",
+  "order": 85,
+  "homepage": "https://cline.bot",
+  "deps": [{ "type": "node" }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 Cline CLI（体积较大，约 2-4 分钟）", "package": "cline" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 Cline CLI（体积较大，约 2-4 分钟）", "package": "cline" }
+    ]
+  },
+  "verify": { "command": "cline --version" },
+  "launch": "cline",
+  "postInstall": {
+    "command": "cline auth",
+    "guide": "弹出终端后选登录方式：用 Cline 账号登录，或者填自己的 API Key"
+  },
+  "usage": {
+    "steps": [
+      "先点卡片上的“登录”，在弹出的终端里选登录方式（Cline 账号，或者自己的 API Key）",
+      "再点“打开使用”，会弹出一个终端窗口",
+      "直接打字说出你想做什么，例如：帮我把这段代码改成中文注释",
+      "想退出就按两次 Ctrl+C"
+    ]
+  }
+}

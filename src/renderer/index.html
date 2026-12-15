@@ -13,15 +13,30 @@
   </div>
 
   <header>
-    <h1>🛠️ AI智能体管家</h1>
+    <div class="head-row">
+      <h1>🛠️ AI智能体管家</h1>
+      <div class="head-actions">
+        <button id="refresh-btn" class="btn small">🔄 重新检测</button>
+        <button id="diag-btn" class="btn small">🩺 电脑体检</button>
+      </div>
+    </div>
     <p class="sub">点一下按钮，帮你把 AI 智能体装到能用。全程不用敲命令，会弹窗的地方我都提前告诉你。</p>
-    <button id="refresh-btn" class="btn small">🔄 重新检测已装的</button>
   </header>
 
-  <main><div id="cards" class="grid"></div></main>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="搜名字，比如 codex、通义" aria-label="搜索智能体">
+    <div id="chips" class="chips"></div>
+    <span id="count" class="count"></span>
+  </div>
 
-  <footer>内测版 · 装完的智能体在终端（命令行）里用 · 出问题点「查看日志」把文件发给别人帮忙看</footer>
+  <main>
+    <div id="cards" class="grid"></div>
+    <div id="empty" class="empty hidden">没有符合条件的智能体，换个筛选条件试试。</div>
+  </main>
 
+  <footer>内测版 · 装完的智能体在终端（命令行）里用 · 装不上先点「电脑体检」</footer>
+
+  <!-- 安装进度面板 -->
   <div id="panel-backdrop" class="backdrop hidden">
     <div class="panel" role="dialog" aria-modal="true">
       <div class="panel-head">
@@ -29,29 +44,70 @@
         <button id="panel-close" class="iconbtn" aria-label="关闭">✕</button>
       </div>
       <ol id="panel-steps" class="steps"></ol>
-      <div id="panel-download" class="dl hidden"></div>
+      <div id="panel-activity" class="activity hidden"></div>
+      <div class="live-row">
+        <span id="panel-download" class="dl hidden"></span>
+        <span id="panel-elapsed" class="elapsed hidden"></span>
+      </div>
       <div id="panel-notice" class="notice hidden"></div>
+      <div id="panel-live-actions" class="row hidden">
+        <button id="panel-abort" class="btn">取消安装</button>
+        <button id="panel-log-live" class="btn ghost">查看日志</button>
+      </div>
       <div id="panel-error" class="errbox hidden">
         <div id="panel-error-title" class="err-title"></div>
         <div id="panel-error-detail" class="err-detail"></div>
         <div class="row">
           <button id="panel-retry" class="btn primary">重试</button>
+          <button id="panel-diag" class="btn">电脑体检</button>
           <button id="panel-log" class="btn">查看日志</button>
-          <button id="panel-cancel" class="btn ghost">先不装了</button>
         </div>
       </div>
       <div id="panel-success" class="okbox hidden">
         <div class="big">🎉 装好啦！</div>
         <div id="panel-success-version" class="ver"></div>
-        <div id="panel-success-guide" class="guide"></div>
+        <div id="panel-success-usage" class="guide"></div>
         <div class="row">
-          <button id="panel-login" class="btn primary hidden">去登录（最后一步）</button>
-          <button id="panel-done" class="btn">完成</button>
+          <button id="panel-launch" class="btn primary">打开使用</button>
+          <button id="panel-login" class="btn hidden">登录 / 重新登录</button>
+          <button id="panel-done" class="btn ghost">完成</button>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- 怎么用 -->
+  <div id="usage-backdrop" class="backdrop hidden">
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="panel-head">
+        <span id="usage-title">怎么用</span>
+        <button id="usage-close" class="iconbtn" aria-label="关闭">✕</button>
+      </div>
+      <div id="usage-body" class="guide"></div>
+      <div class="row">
+        <button id="usage-launch" class="btn primary">打开使用</button>
+        <button id="usage-login" class="btn hidden">登录 / 重新登录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 电脑体检 -->
+  <div id="diag-backdrop" class="backdrop hidden">
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="panel-head">
+        <span>🩺 电脑体检</span>
+        <button id="diag-close" class="iconbtn" aria-label="关闭">✕</button>
+      </div>
+      <p class="diag-tip">检查你的电脑适不适合装智能体。装不上的时候，点「复制结果」发给别人帮忙看。</p>
+      <div id="diag-list" class="diag-list"><div class="diag-pending">还没体检，点下面的按钮开始</div></div>
+      <div class="row">
+        <button id="diag-run" class="btn primary">开始体检</button>
+        <button id="diag-copy" class="btn">复制结果</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../shared/catalog.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

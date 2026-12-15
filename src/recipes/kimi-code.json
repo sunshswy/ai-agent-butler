@@ -1,0 +1,64 @@
+{
+  "id": "kimi-code",
+  "name": "Kimi Code",
+  "icon": "🌙",
+  "vendor": "月之暗面 Moonshot",
+  "tagline": "月之暗面出品，国内直连，装好登录就能写代码",
+  "difficulty": "入门",
+  "region": "cn",
+  "account": "Kimi 账号（第一次打开时登录）",
+  "order": 50,
+  "homepage": "https://www.kimi.com",
+  "notice": "Windows 上必须先装 Git（免费的基础工具）。电脑上没有的话，安装前会告诉你怎么装。",
+  "deps": [],
+  "install": {
+    "win": [
+      {
+        "kind": "require",
+        "label": "检查 Git 是否已安装",
+        "command": "git --version",
+        "failTitle": "还需要先装一个 Git",
+        "failDetail": "Kimi Code 在 Windows 上要靠 Git 自带的终端才能运行。请打开 https://gitforwindows.org 下载安装（一路点“Next”就行，约 5 分钟），装完回来点“重试”。"
+      },
+      {
+        "kind": "script-run",
+        "label": "运行 Kimi 官方安装脚本（约 2-3 分钟）",
+        "command": "irm https://code.kimi.com/kimi-code/install.ps1 | iex",
+        "preflightUrl": "https://code.kimi.com/kimi-code/install.ps1"
+      }
+    ],
+    "mac": [
+      {
+        "kind": "require",
+        "label": "检查 Git 是否已安装",
+        "command": "git --version",
+        "failTitle": "还需要先装 Git",
+        "failDetail": "Kimi Code 需要 Git 才能运行。请打开“终端”，输入 git --version 回车，按提示安装开发者工具，装完回来点“重试”。"
+      },
+      {
+        "kind": "script-run",
+        "label": "运行 Kimi 官方安装脚本（约 2-3 分钟）",
+        "command": "curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash",
+        "preflightUrl": "https://code.kimi.com/kimi-code/install.sh"
+      }
+    ]
+  },
+  "verify": { "command": "kimi --version" },
+  "launch": "kimi",
+  "postInstall": {
+    "command": "kimi login",
+    "guide": "弹出终端后按提示登录 Kimi 账号（会给一个码，到浏览器里确认一下就行）"
+  },
+  "usage": {
+    "steps": [
+      "先点卡片上的“登录”，在弹出的终端里按提示登录 Kimi 账号",
+      "登录后点“打开使用”，会弹出一个终端窗口",
+      "直接打字说出你想做什么，例如：帮我写一个批量改图片名字的小工具",
+      "想退出就按两次 Ctrl+C"
+    ]
+  },
+  "extraPath": {
+    "win": ["~/.kimi-code/bin"],
+    "mac": ["~/.kimi-code/bin"]
+  }
+}

@@ -1,33 +1,105 @@
 // 主进程入口：窗口 + IPC + 单安装任务调度。
 // 安全基线：contextIsolation 开、nodeIntegration 关、preload 只暴露白名单 API、外链必须 https。
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net, clipboard } = require('electron');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const { loadRecipes } = require('./engine/recipes');
+const { loadRecipes, extraDirsFor, launchCommand } = require('./engine/recipes');
 const { runInstall, InstallError } = require('./engine/executor');
 const detector = require('./engine/detector');
 const { createLogger } = require('./engine/logger');
-const { openTerminal } = require('./engine/terminal');
+const { openTerminal, ensureWorkspace } = require('./engine/terminal');
+const { runDiagnostics, formatDiagnostics } = require('./engine/diagnostics');
 
 let win = null;
-let busyId = null; // 同一时间只允许一个安装任务，避免互相踩 npm 全局目录
+let busyId = null;            // 同一时间只允许一个安装任务，避免互相踩 npm 全局目录
+let currentAbort = null;      // 正在安装的任务的取消控制器
 
 const recipes = loadRecipes(path.join(__dirname, '..', 'recipes'));
-const states = {}; // id -> { status, version?, error? }
+const states = {};            // id -> { status, version?, error?, login? }
+const platKey = () => (process.platform === 'darwin' ? 'mac' : 'win');
+
+// 联网走 Chromium 的 net.fetch：跟随系统代理，和浏览器、PowerShell 的行为一致。
+// 必须在 app ready 之后才能用，所以按需创建。
+let appNet = null;
+function getNet() {
+  if (appNet) return appNet;
+  appNet = {
+    async fetchText(url, { timeoutMs = 20000 } = {}) {
+      const r = await net.fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
+      if (!r.ok) { const e = new Error(`HTTP ${r.status}: ${url}`); e.code = `HTTP_${r.status}`; throw e; }
+      return r.text();
+    },
+    async downloadFile(url, dest, { onProgress, signal } = {}) {
+      const r = await net.fetch(url, { cache: 'no-store', signal });
+      if (!r.ok || !r.body) { const e = new Error(`HTTP ${r.status}: ${url}`); e.code = `HTTP_${r.status}`; throw e; }
+      const total = +r.headers.get('content-length') || 0;
+      let got = 0;
+      const reader = r.body.getReader();
+      const out = fs.createWriteStream(dest);
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          got += value.length;
+          if (onProgress) onProgress(got, total);
+          if (!out.write(Buffer.from(value))) await new Promise((res) => out.once('drain', res));
+        }
+        await new Promise((res, rej) => out.end((e) => (e ? rej(e) : res())));
+      } catch (e) {
+        out.destroy();
+        try { fs.unlinkSync(dest); } catch { /* 没产生文件就算了 */ }
+        throw e;
+      }
+      return dest;
+    },
+    async probeUrl(url, timeoutMs = 6000) {
+      const t0 = Date.now();
+      try {
+        const r = await net.fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
+        if (r.body) await r.body.cancel().catch(() => {});
+        return { ok: true, status: r.status, ms: Date.now() - t0 };
+      } catch (e) {
+        // 超时统一给 TIMEOUT，其他给简短原因（net.fetch 的报错形如 net::ERR_NAME_NOT_RESOLVED）
+        const error = e && e.name === 'TimeoutError' ? 'TIMEOUT' : String((e && (e.code || e.message)) || 'ERROR').replace(/^net::/, '');
+        return { ok: false, error, ms: Date.now() - t0 };
+      }
+    },
+  };
+  return appNet;
+}
 
 function setState(id, patch) {
   states[id] = { ...states[id], ...patch };
   if (win && !win.isDestroyed()) win.webContents.send('agents:state', { id, ...states[id] });
 }
 
+function publicRecipe(r) {
+  return {
+    id: r.id, name: r.name, icon: r.icon || '📦', vendor: r.vendor || '', tagline: r.tagline,
+    difficulty: r.difficulty, region: r.region, account: r.account, free: r.free === undefined ? null : r.free,
+    featured: !!r.featured, homepage: r.homepage || '', launch: launchCommand(r),
+    loginCommand: r.postInstall ? r.postInstall.command : null,
+    loginGuide: r.postInstall ? r.postInstall.guide : '',
+    hasLoginCheck: !!(r.loginCheck && r.loginCheck.command),
+    usage: (r.usage && Array.isArray(r.usage.steps)) ? r.usage.steps : [],
+    notice: r.notice || '',
+    ...(states[r.id] || { status: 'checking', login: 'unknown' }),
+  };
+}
+
 async function detectAll() {
+  const allDirs = recipes.flatMap((r) => extraDirsFor(r, process.platform));
   for (const r of recipes) {
-    if (!states[r.id]) states[r.id] = { status: 'checking' };
+    if (!states[r.id]) states[r.id] = { status: 'checking', login: 'unknown' };
     try {
-      const d = await detector.detectAgent(r);
-      setState(r.id, {
-        status: d.installed ? (r.postInstall ? 'needs_config' : 'ready') : 'not_installed',
-        version: d.version,
-      });
+      const d = await detector.detectAgent(r, { extraDirs: allDirs });
+      if (d.installed) {
+        const login = await detector.checkLogin(r, { extraDirs: allDirs });
+        setState(r.id, { status: 'ready', version: d.version, login, error: null });
+      } else {
+        setState(r.id, { status: 'not_installed', version: null, login: 'unknown', error: null });
+      }
     } catch (e) {
       setState(r.id, { status: 'not_installed' });
     }
@@ -36,8 +108,7 @@ async function detectAll() {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1080,
-    height: 740,
+    width: 1140, height: 780, minWidth: 920, minHeight: 620,
     title: 'AI智能体管家',
     autoHideMenuBar: true,
     webPreferences: {
@@ -50,23 +121,23 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 }
 
-ipcMain.handle('agents:list', () => recipes.map((r) => ({
-  id: r.id, name: r.name, icon: r.icon || '📦', tagline: r.tagline,
-  difficulty: r.difficulty, homepage: r.homepage,
-  hasPostInstall: !!r.postInstall,
-  ...(states[r.id] || { status: 'checking' }),
-})));
+ipcMain.handle('agents:list', () => recipes.map(publicRecipe));
 
 ipcMain.handle('agents:install', async (e, id) => {
-  if (busyId) {
-    // 拒绝时也发事件，否则新打开的安装面板会永远空白（用户以为卡死了）
-    const busyMsg = { title: '正在安装别的', detail: '一次只能装一个。先等当前这个装完（或失败）再装下一个。', canRetry: false };
-    if (win && !win.isDestroyed()) win.webContents.send('install:progress', { id, type: 'install-failed', error: busyMsg });
-    return { ok: false, reason: '一次只能装一个，等当前的装完' };
-  }
   const r = recipes.find((x) => x.id === id);
-  if (!r) return { ok: false, reason: '没有这个智能体' };
+  // 手快连点两下"立即安装"：第二个请求直接当成功忽略，不能报"正在安装别的"把面板闪成失败
+  if (busyId === id) return { ok: true, already: true };
+  if (busyId || !r) {
+    // 拒绝时也发事件，否则新打开的安装面板会永远空白（用户以为卡死了）
+    const busyMsg = busyId
+      ? { title: '正在安装别的', detail: '一次只能装一个。先等当前这个装完（或失败）再装下一个。', canRetry: false }
+      : { title: '没有这个智能体', detail: '', canRetry: false };
+    if (win && !win.isDestroyed()) win.webContents.send('install:progress', { id, type: 'install-failed', error: busyMsg });
+    return { ok: false, reason: 'busy-or-unknown' };
+  }
   busyId = id;
+  currentAbort = new AbortController();
+  const dirs = extraDirsFor(r, process.platform);
   setState(id, { status: 'installing', error: null });
   const logger = createLogger(app.getPath('userData'), id);
   const log = (l) => logger.log(l); // 注意：logger 是对象，log 才是写日志的函数
@@ -76,35 +147,65 @@ ipcMain.handle('agents:install', async (e, id) => {
     const res = await runInstall(r, {
       emit: send,
       log: (l) => log(l),
+      signal: currentAbort.signal,
+      extraDirs: dirs,
+      fetchText: (u, o) => getNet().fetchText(u, o),
+      download: (u, d, o) => getNet().downloadFile(u, d, o),
       onNotice: (msg) => send({ type: 'notice', message: msg }),
       onDownload: (step, got, total) => send({ type: 'download', got, total }),
+      onActivity: (text) => send({ type: 'activity', text }),
     });
     log(`=== 安装成功 ${res.version || ''} ===`);
-    setState(id, { status: r.postInstall ? 'needs_config' : 'ready', version: res.version });
+    let login = 'unknown';
+    try { login = await detector.checkLogin(r, { extraDirs: dirs }); } catch { /* 检测不到就当未知 */ }
+    setState(id, { status: 'ready', version: res.version, login });
   } catch (err) {
     const info = err instanceof InstallError ? err.info : { title: '安装失败', detail: String(err && err.message || err), canRetry: true };
-    log(`!!! 安装失败：${info.title} ${info.detail || ''}`);
-    setState(id, { status: 'failed', error: info });
-    send({ type: 'install-failed', error: info });
+    log(`=== ${info.cancelled ? '已取消' : '安装失败'}：${info.title} ${info.detail || ''} ===`);
+    // 取消后重新检测一次真实状态：可能其实已经装上了（比如取消在验证之前）
+    let status = 'failed';
+    let version = null;
+    if (info.cancelled) {
+      try { const d = await detector.detectAgent(r, { extraDirs: dirs }); status = d.installed ? 'ready' : 'not_installed'; version = d.version; } catch { status = 'not_installed'; }
+    }
+    setState(id, { status, version, error: info.cancelled ? null : info });
+    send({ type: info.cancelled ? 'install-cancelled' : 'install-failed', error: info });
   } finally {
     busyId = null;
+    currentAbort = null;
   }
   return { ok: true };
 });
 
-ipcMain.handle('agents:post-install', (e, id) => {
-  const r = recipes.find((x) => x.id === id);
-  if (r && r.postInstall) {
-    openTerminal(process.platform, r.postInstall.command);
-    setState(id, { status: 'ready' });
-  }
-  return { ok: true };
+ipcMain.handle('agents:cancel', () => {
+  if (currentAbort) currentAbort.abort();
+  return { ok: !!currentAbort };
 });
 
 ipcMain.handle('agents:refresh', async () => {
   if (busyId) return { ok: false, reason: '安装中，装完再刷新' };
   await detectAll();
   return { ok: true };
+});
+
+// 打开使用 / 登录：都在"AI练习场"文件夹里开终端
+function openFor(id, command) {
+  const r = recipes.find((x) => x.id === id);
+  if (!r || !command) return { ok: false };
+  let dir;
+  try { dir = ensureWorkspace(app.getPath('documents')); }
+  catch { dir = path.join(os.homedir(), 'AI练习场'); try { fs.mkdirSync(dir, { recursive: true }); } catch { /* 实在建不了就在主目录打开 */ dir = os.homedir(); } }
+  openTerminal(process.platform, command, { cwd: dir, extraDirs: extraDirsFor(r, process.platform) });
+  return { ok: true };
+}
+
+ipcMain.handle('agents:launch', (e, id) => {
+  const r = recipes.find((x) => x.id === id);
+  return openFor(id, r ? launchCommand(r) : null);
+});
+ipcMain.handle('agents:login', (e, id) => {
+  const r = recipes.find((x) => x.id === id);
+  return openFor(id, r && r.postInstall ? r.postInstall.command : null);
 });
 
 ipcMain.handle('agents:open-log', (e, id) => {
@@ -120,8 +221,27 @@ ipcMain.handle('app:open-external', (e, url) => {
 
 ipcMain.handle('app:env', () => ({ platform: process.platform, appVersion: app.getVersion() }));
 
+// 只允许复制纯文本，且限长：渲染进程只能把"体检结果"这类文本放进剪贴板
+ipcMain.handle('app:copy', (e, text) => {
+  if (typeof text !== 'string' || text.length > 20000) return { ok: false };
+  clipboard.writeText(text);
+  return { ok: true };
+});
+
+ipcMain.handle('app:diagnose', async () => {
+  const meta = { platform: process.platform === 'darwin' ? 'macOS' : 'Windows', appVersion: app.getVersion(), time: new Date().toLocaleString('zh-CN') };
+  try {
+    const checks = await runDiagnostics({ probe: (u, t) => getNet().probeUrl(u, t) });
+    return { ok: true, checks, text: formatDiagnostics(checks, meta), meta };
+  } catch (e) {
+    return { ok: false, checks: [], text: `体检没跑完：${e && e.message}`, meta };
+  }
+});
+
 app.whenReady().then(() => {
   createWindow();
   detectAll();
 });
+// 关窗口时如果还在安装，杀掉整棵进程树，不留孤儿 npm
+app.on('before-quit', () => { if (currentAbort) currentAbort.abort(); });
 app.on('window-all-closed', () => app.quit());

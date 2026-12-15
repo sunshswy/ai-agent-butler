@@ -1,0 +1,35 @@
+{
+  "id": "codebuddy-code",
+  "name": "CodeBuddy Code",
+  "icon": "🤝",
+  "vendor": "腾讯",
+  "tagline": "腾讯出品，国内直连，中文友好",
+  "difficulty": "入门",
+  "region": "cn",
+  "account": "CodeBuddy 账号（第一次打开时按提示登录）",
+  "order": 40,
+  "homepage": "https://www.codebuddy.ai",
+  "deps": [{ "type": "node" }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 CodeBuddy Code（体积较大，约 3-6 分钟）", "package": "@tencent-ai/codebuddy-code" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 CodeBuddy Code（体积较大，约 3-6 分钟）", "package": "@tencent-ai/codebuddy-code" }
+    ]
+  },
+  "verify": { "command": "codebuddy --version" },
+  "launch": "codebuddy",
+  "postInstall": {
+    "command": "codebuddy",
+    "guide": "弹出终端后按提示登录 CodeBuddy 账号，登录完就能用了"
+  },
+  "usage": {
+    "steps": [
+      "点“打开使用”，会弹出一个终端窗口",
+      "第一次用照着终端里的说明登录 CodeBuddy 账号",
+      "登录后直接打字说出你想做什么，例如：帮我做一个倒计时网页",
+      "想退出就按两次 Ctrl+C"
+    ]
+  }
+}

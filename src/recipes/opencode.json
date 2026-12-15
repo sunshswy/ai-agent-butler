@@ -1,0 +1,35 @@
+{
+  "id": "opencode",
+  "name": "OpenCode",
+  "icon": "🧩",
+  "vendor": "OpenCode 开源社区",
+  "tagline": "开源的终端编程智能体，用哪家模型自己选",
+  "difficulty": "进阶",
+  "region": "any",
+  "account": "自己准备模型的 API Key（如 OpenRouter、Anthropic、OpenAI、DeepSeek）",
+  "order": 80,
+  "homepage": "https://opencode.ai",
+  "deps": [{ "type": "node" }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 OpenCode（约 1-3 分钟）", "package": "opencode-ai" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 OpenCode（约 1-3 分钟）", "package": "opencode-ai" }
+    ]
+  },
+  "verify": { "command": "opencode --version" },
+  "launch": "opencode",
+  "postInstall": {
+    "command": "opencode auth login",
+    "guide": "弹出终端后选择你要用的模型服务商，填入 API Key"
+  },
+  "usage": {
+    "steps": [
+      "先点卡片上的“登录”，在弹出的终端里选模型服务商、填 API Key",
+      "再点“打开使用”，会弹出一个终端窗口",
+      "直接打字说出你想做什么，例如：帮我给这个项目补一份说明文档",
+      "想退出就按两次 Ctrl+C"
+    ]
+  }
+}

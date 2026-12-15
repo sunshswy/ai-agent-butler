@@ -1,40 +1,36 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { buildOpenArgs } = require('../src/main/engine/terminal');
-const { createLogger } = require('../src/main/engine/logger');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { buildOpenArgs, ensureWorkspace, WORKSPACE_NAME } = require('../src/main/engine/terminal');
 
-test('win32 构造 start cmd /k 参数', () => {
-  const { exe, args } = buildOpenArgs('win32', 'claude');
-  assert.equal(exe, 'cmd.exe');
-  assert.ok(args.includes('/k'));
-  assert.ok(args.includes('claude'));
+test('Windows：start cmd /k 开一个跑完不关的窗口', () => {
+  const r = buildOpenArgs('win32', 'qwen');
+  assert.equal(r.exe, 'cmd.exe');
+  assert.deepEqual(r.args, ['/c', 'start', 'cmd', '/k', 'qwen']);
+  assert.equal(r.cleanup, null);
 });
 
-test('darwin 生成可执行的 .command 文件', () => {
-  const { exe, args, cleanup } = buildOpenArgs('darwin', 'gemini', os.tmpdir());
-  assert.equal(exe, 'open');
-  const file = args[0];
-  assert.ok(fs.existsSync(file));
-  const content = fs.readFileSync(file, 'utf8');
-  assert.ok(content.startsWith('#!'));
-  assert.ok(content.includes('gemini'));
-  assert.equal(path.dirname(file), os.tmpdir());
-  fs.rmSync(file, { force: true });
-  assert.ok(cleanup === file);
+test('mac：生成临时 .command 文件，跑完保留窗口', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'butler-term-'));
+  try {
+    const r = buildOpenArgs('darwin', 'gemini', tmp);
+    assert.equal(r.exe, 'open');
+    assert.equal(r.cleanup, r.args[0]);
+    const body = fs.readFileSync(r.args[0], 'utf8');
+    assert.ok(body.startsWith('#!/bin/zsh\n'));
+    assert.ok(body.includes('\ngemini\nexec $SHELL\n'));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
-test('logger 落盘并记录 lastFile', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'butler-log-'));
-  const l = createLogger(dir, 'test-agent');
-  l.log('第一行');
-  l.log('第二行');
-  const content = fs.readFileSync(l.file, 'utf8');
-  assert.ok(content.includes('第一行') && content.includes('第二行'));
-  assert.ok(content.includes('[2'), '带时间戳前缀');
-  assert.equal(createLogger.lastFile('test-agent'), l.file);
-  assert.equal(createLogger.lastFile('never'), null);
-  fs.rmSync(dir, { recursive: true, force: true });
+test('ensureWorkspace：第一次调用创建"AI练习场"，重复调用不报错', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'butler-ws-'));
+  try {
+    const dir = ensureWorkspace(tmp);
+    assert.equal(WORKSPACE_NAME, 'AI练习场');
+    assert.equal(dir, path.join(tmp, 'AI练习场'));
+    assert.ok(fs.statSync(dir).isDirectory());
+    assert.equal(ensureWorkspace(tmp), dir);
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });

@@ -15,16 +15,24 @@ src/main/           主进程：安装引擎
   engine/           执行器、检测器、错误翻译（核心，必须单元测试）
   preload.js        IPC 安全暴露
 src/renderer/       界面（index.html / app.js / style.css）
+src/shared/         界面的纯逻辑（筛选、排序、文案），浏览器和 Node 都能加载，方便单测
 src/recipes/        安装配方（每智能体一个 .json）
 scripts/            打包与 CI 脚本
 docs/superpowers/   设计文档与实现计划
 ```
 
-## 配方开发规范
-- 新增智能体**只加 recipes/*.json，不改引擎代码**；引擎不支持的新步骤类型才动引擎
-- 配方必须含：`id/name/tagline/difficulty/deps/install(按平台)/verify/postInstall`
-- 所有安装命令实现前必须在官方文档核对，写进配方注释来源 URL
-- `verify` 命令必须真实可跑（如 `claude --version`），装完必须验证
+## 配方开发规范（v2，2026-12-15 起）
+- 新增智能体**只加 recipes/*.json，不改引擎代码**；引擎不支持的步骤类型才动引擎
+- 步骤类型只有 5 种白名单：`npm-global` / `download-install` / `script-run` / `command` / `require`（前置检查，缺东西时把"缺什么、怎么补"告诉用户）
+- 配方必须含：`id/name/tagline/difficulty/region/account/usage.steps/deps/install(按平台)/verify`
+  - `region`：`cn` 国内直连 / `global` 需要国际网络 / `any` 看接的模型；`global` 的必须配 `notice` 提醒
+  - `account`、`usage.steps`：给小白看的，不写清楚启动就会报错（校验器强制）
+  - `free`：有把握才标（`true` / `'limited'` / `false`），没把握就不写，**不许猜**
+- Node 版本用 `deps` 精确表达：`{type:'node', minVersion:22}`、`{type:'node', min:'24.16.0', maxMajor:24}`、`{anyOf:[...]}`，以注册表的 `engines` 字段和官方 README 为准
+- 包名、版本、命令名**不许凭印象写**：先查注册表（`https://registry.npmmirror.com/<包名>/latest`），再隔离安装跑一遍
+- `verify` 命令必须真实可跑；`--version` 退出码不是 0 的工具（如 iFlow）配 `verify.outputPattern`
+- 命令里不能出现 ASCII 双引号（Windows cmd 包装的已知限制，有测试守着）
+- 用官方脚本的必须配 `preflightUrl`（防地区封锁网页）和 `extraPath`（脚本把命令装到哪了）
 
 ## 代码规范
 - 注释、README、UI 文案全部中文；变量/函数/命令英文
@@ -37,5 +45,6 @@ docs/superpowers/   设计文档与实现计划
 
 ## 测试与验收
 - engine/ 改动必须过 `npm test`
-- 新配方必须在本机（Windows）端到端实测：从"未装"到"装完 verify 通过"
-- UI 改动必须手动走一遍完整安装流程
+- 新配方必须实测：`npm install --prefix <临时目录>` 隔离安装，用临时 HOME 跑 `--version` / `--help`，确认命令名、退出码、登录子命令（**装全局依赖是红线，不自己做**）；真正的全局安装由用户在界面上点一次来验收
+- UI 改动必须在打包版上走一遍完整流程（用 `--remote-debugging-port` + CDP 脚本驱动，脚本用完就删）
+- 收录/淘汰了哪些智能体、为什么：`docs/superpowers/specs/2026-12-15-gap-analysis.md`

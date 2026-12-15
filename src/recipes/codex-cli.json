@@ -2,23 +2,37 @@
   "id": "codex-cli",
   "name": "Codex CLI",
   "icon": "🧠",
+  "vendor": "OpenAI",
+  "tagline": "OpenAI 官方编程智能体，需要 ChatGPT 订阅账号或 API Key",
   "difficulty": "进阶",
-  "tagline": "OpenAI 官方编程智能体，需要 ChatGPT 账号",
+  "region": "global",
+  "account": "ChatGPT 账号（Plus / Pro / Team 订阅），或者 OpenAI API Key",
+  "free": false,
+  "order": 70,
   "homepage": "https://developers.openai.com/codex",
-  "sourceDocs": "https://www.npmjs.com/package/@openai/codex",
-  "deps": [{ "type": "node", "minVersion": 18 }],
+  "notice": "OpenAI 在国内不能直接访问，登录和使用都需要国际网络。",
+  "deps": [{ "type": "node" }],
   "install": {
     "win": [
-      { "kind": "npm-global", "label": "安装 Codex CLI（走国内镜像，约 2-5 分钟）", "package": "@openai/codex" }
+      { "kind": "npm-global", "label": "安装 Codex CLI（约 2-5 分钟）", "package": "@openai/codex" }
     ],
     "mac": [
       { "kind": "npm-global", "label": "安装 Codex CLI（约 2-5 分钟）", "package": "@openai/codex" }
     ]
   },
-  "verify": { "command": "codex --version", "expectExit": 0 },
+  "verify": { "command": "codex --version" },
+  "launch": "codex",
+  "loginCheck": { "command": "codex login status" },
   "postInstall": {
-    "kind": "terminal-login",
     "command": "codex login",
-    "guide": "弹出终端后用 ChatGPT 账号登录。注意：OpenAI 在国内访问不稳定，需要自己解决网络问题"
+    "guide": "弹出终端后用 ChatGPT 账号登录（需要国际网络）"
+  },
+  "usage": {
+    "steps": [
+      "先点卡片上的“登录”，在弹出的终端里用 ChatGPT 账号登录（需要国际网络）",
+      "登录后点“打开使用”，会弹出一个终端窗口",
+      "直接打字说出你想做什么，例如：帮我写一个批量重命名照片的脚本",
+      "想退出就按两次 Ctrl+C"
+    ]
   }
 }

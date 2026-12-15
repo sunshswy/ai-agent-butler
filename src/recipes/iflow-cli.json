@@ -1,0 +1,35 @@
+{
+  "id": "iflow-cli",
+  "name": "iFlow CLI",
+  "icon": "🌊",
+  "vendor": "心流",
+  "tagline": "心流出品，国内直连，装好登录就能用",
+  "difficulty": "入门",
+  "region": "cn",
+  "account": "心流账号（第一次打开时按提示登录）",
+  "order": 30,
+  "homepage": "https://github.com/iflow-ai/iflow-cli",
+  "deps": [{ "type": "node", "minVersion": 20 }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 iFlow CLI（约 2-5 分钟）", "package": "@iflow-ai/iflow-cli" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 iFlow CLI（约 2-5 分钟）", "package": "@iflow-ai/iflow-cli" }
+    ]
+  },
+  "verify": { "command": "iflow --version", "outputPattern": "\\d+\\.\\d+\\.\\d+" },
+  "launch": "iflow",
+  "postInstall": {
+    "command": "iflow",
+    "guide": "弹出终端后按提示登录心流账号，登录完就能用了"
+  },
+  "usage": {
+    "steps": [
+      "点“打开使用”，会弹出一个终端窗口",
+      "第一次用照着终端里的说明登录心流账号",
+      "登录后直接打字说出你想做什么，例如：帮我写一个生日祝福网页",
+      "想退出就在终端里输入 /quit 再回车"
+    ]
+  }
+}

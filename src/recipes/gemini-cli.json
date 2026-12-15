@@ -2,23 +2,37 @@
   "id": "gemini-cli",
   "name": "Gemini CLI",
   "icon": "✨",
-  "difficulty": "入门",
+  "vendor": "Google",
   "tagline": "Google 出品，有免费额度，最适合新手入门的编程智能体",
+  "difficulty": "入门",
+  "region": "global",
+  "account": "Google 账号（第一次打开时用浏览器登录）",
+  "free": true,
+  "featured": true,
+  "order": 10,
   "homepage": "https://github.com/google-gemini/gemini-cli",
-  "sourceDocs": "https://www.npmjs.com/package/@google/gemini-cli",
+  "notice": "需要能访问 Google 的国际网络。国内网络直接连不上；没开国际网络，请先选“国内直连”里的工具。",
   "deps": [{ "type": "node", "minVersion": 20 }],
   "install": {
     "win": [
-      { "kind": "npm-global", "label": "安装 Gemini CLI（走国内镜像，约 2-5 分钟）", "package": "@google/gemini-cli" }
+      { "kind": "npm-global", "label": "安装 Gemini CLI（约 2-5 分钟）", "package": "@google/gemini-cli" }
     ],
     "mac": [
       { "kind": "npm-global", "label": "安装 Gemini CLI（约 2-5 分钟）", "package": "@google/gemini-cli" }
     ]
   },
-  "verify": { "command": "gemini --version", "expectExit": 0 },
+  "verify": { "command": "gemini --version" },
+  "launch": "gemini",
   "postInstall": {
-    "kind": "terminal-login",
     "command": "gemini",
-    "guide": "弹出终端后用 Google 账号登录（需要能访问 Google），登录完就能用了"
+    "guide": "弹出终端后按提示用浏览器登录 Google 账号（需要能访问 Google），登录完就能用了"
+  },
+  "usage": {
+    "steps": [
+      "点“打开使用”，会弹出一个终端窗口（第一次会让你选界面颜色，随便选一个）",
+      "按提示用浏览器登录 Google 账号，登录完回到终端窗口",
+      "直接打字说出你想做什么，例如：帮我做一个网页版待办清单",
+      "想退出就在终端里输入 /quit 再回车"
+    ]
   }
 }

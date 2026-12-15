@@ -1,0 +1,37 @@
+{
+  "id": "copilot-cli",
+  "name": "GitHub Copilot CLI",
+  "icon": "🐙",
+  "vendor": "GitHub（微软）",
+  "tagline": "GitHub 官方编程智能体，能用大白话操作你的 GitHub 仓库、Issue 和 PR",
+  "difficulty": "进阶",
+  "region": "global",
+  "account": "GitHub 账号（Copilot 有免费档，高级请求的额度有限）",
+  "free": "limited",
+  "order": 72,
+  "homepage": "https://github.com/github/copilot-cli",
+  "notice": "需要国际网络。官方要求 Windows 上装有 PowerShell 7 以上（电脑自带的 5.1 不够），否则部分功能用不了。",
+  "deps": [{ "type": "node" }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 GitHub Copilot CLI（约 1-3 分钟）", "package": "@github/copilot" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 GitHub Copilot CLI（约 1-3 分钟）", "package": "@github/copilot" }
+    ]
+  },
+  "verify": { "command": "copilot --version" },
+  "launch": "copilot",
+  "postInstall": {
+    "command": "copilot login",
+    "guide": "弹出终端后按提示用 GitHub 账号登录（需要国际网络）"
+  },
+  "usage": {
+    "steps": [
+      "先点卡片上的“登录”，在弹出的终端里按提示用 GitHub 账号登录（需要国际网络）",
+      "登录后点“打开使用”，会弹出一个终端窗口",
+      "直接打字说出你想做什么，例如：看看我这个项目有哪些问题",
+      "想退出就按两次 Ctrl+C"
+    ]
+  }
+}

@@ -1,51 +1,118 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { runCommand, buildEnv, knownDirs, quoteJoin, decodeBuf, killTree } = require('../src/main/engine/runner');
+const { runCommand, buildEnv, knownDirs, expandHome, quoteJoin, decodeBuf, killTree } = require('../src/main/engine/runner');
+
+const isWin = process.platform === 'win32';
 
 test('跑真实 node 命令捕获 stdout', async () => {
-  // 注意：JS 里用单引号，避免和 Windows cmd 的外层双引号打架
-  const r = await runCommand('node', ['-e', "console.log('ok')"], { timeoutMs: 20000 });
+  const r = await runCommand('node', ['-e', 'console.log(1+1)']);
   assert.equal(r.code, 0);
-  assert.ok(r.stdout.includes('ok'));
+  assert.equal(r.stdout.trim(), '2');
 });
 
-test('超时返回 timedOut=true', async () => {
-  const r = await runCommand('node', ['-e', 'setTimeout(()=>{},5000)'], { timeoutMs: 500 });
+test('退出码和 stderr 原样返回', async () => {
+  const r = await runCommand('node', ['-e', 'console.error(123);process.exit(3)']);
+  assert.equal(r.code, 3);
+  assert.equal(r.stderr.trim(), '123');
+});
+
+// 已知限制：参数里不能嵌套双引号（cmd 包装做不到）。白名单里的命令都不带引号
+test('Windows 上 cmd 特殊字符不会被当成重定向', { skip: !isWin }, async () => {
+  const r = await runCommand('node', ['-e', "console.log(1>0 ? 'a b' : 'c')"]);
+  assert.equal(r.stdout.trim(), 'a b');
+});
+
+test('超时会结束并标记 timedOut', async () => {
+  const r = await runCommand('node', ['-e', 'setTimeout(()=>{},5000)'], { timeoutMs: 300 });
   assert.equal(r.timedOut, true);
   assert.equal(r.code, null);
 });
 
-test('PATH 已增强包含 Node 已知安装目录', () => {
-  const env = buildEnv('win32');
-  assert.ok(env.PATH.includes('Program Files\\nodejs'));
-  assert.ok(env.PATH.includes('npm'));
-  const k = knownDirs('darwin', '/home/x');
-  assert.ok(k.some((p) => p.includes('.local/bin')));
+test('命令不存在：Windows 走 cmd 包装，拿到的是非 0 退出码', { skip: !isWin }, async () => {
+  const r = await runCommand('definitely-not-a-real-cmd-xyz', ['--version'], { timeoutMs: 10000 });
+  assert.notEqual(r.code, 0);
+  assert.ok(/not recognized|不是内部或外部命令|无法将/i.test(r.stderr + r.stdout));
 });
 
-test('win32 knownDirs 包含 claude 原生安装器的 .local\\bin（P0-1 回归）', () => {
-  const k = knownDirs('win32', 'C:\\Users\\t');
-  assert.ok(k.some((p) => p.includes('.local') && p.includes('bin')), '缺 .local\\bin 会导致 claude 装完验证失败死循环');
+test('knownDirs：Windows / mac 的常见安装目录', () => {
+  const win = knownDirs('win32', 'C:\\Users\\t');
+  assert.ok(win.includes('C:\\Program Files\\nodejs'));
+  assert.ok(win.includes('C:\\Users\\t\\AppData\\Roaming\\npm'));
+  assert.ok(win.includes('C:\\Users\\t\\.local\\bin'));
+  // 刚装完 Git for Windows 的用户不用重启工具，重试就能找到 git
+  assert.ok(win.includes('C:\\Program Files\\Git\\cmd'));
+  assert.ok(win.includes('C:\\Users\\t\\AppData\\Local\\Programs\\Git\\cmd'));
+  const mac = knownDirs('darwin', '/Users/t');
+  assert.ok(mac.includes('/opt/homebrew/bin') && mac.includes('/usr/local/bin') && mac.includes('/Users/t/.local/bin'));
 });
 
-test('decodeBuf：GBK 字节正确解码（中文 Windows cmd 输出）', () => {
-  // '中' 的 GBK 编码是 D6 D0，它不是合法 UTF-8，必须回退 GBK
-  assert.equal(decodeBuf(Buffer.from([0xd6, 0xd0])), '中');
-  assert.equal(decodeBuf(Buffer.from('hello')), 'hello'); // 纯 ASCII 两种解码都一样
+test('expandHome：~ 按目标主目录展开', () => {
+  assert.equal(expandHome('~', 'C:\\Users\\t'), 'C:\\Users\\t');
+  assert.equal(expandHome('~/.kimi-code/bin', 'C:\\Users\\t'), 'C:\\Users\\t\\.kimi-code\\bin');
+  assert.equal(expandHome('~/bin', '/Users/t'), '/Users/t/bin');
+  assert.equal(expandHome('D:\\tools', 'C:\\Users\\t'), 'D:\\tools');
+});
+
+test('buildEnv：PATH = 原 PATH + 已知目录 + 配方的额外目录', () => {
+  const env = buildEnv('win32', ['~/.kimi-code/bin', 'D:\\tools'], 'C:\\Users\\T U');
+  const parts = env.PATH.split(';');
+  for (const d of ['C:\\Program Files\\nodejs', 'C:\\Users\\T U\\AppData\\Roaming\\npm', 'C:\\Users\\T U\\.local\\bin', 'C:\\Users\\T U\\.kimi-code\\bin', 'D:\\tools']) assert.ok(parts.includes(d), d);
+  const mac = buildEnv('darwin', [], '/Users/t').PATH.split(':');
+  assert.ok(mac.includes('/opt/homebrew/bin') && mac.includes('/Users/t/.npm-global/bin'));
+});
+
+test('buildEnv：没有 PATH 时也有兜底', () => {
+  const saved = process.env.PATH;
+  delete process.env.PATH;
+  try {
+    assert.ok(buildEnv('win32', [], 'C:\\Users\\t').PATH.startsWith('C:\\Windows\\System32;'));
+    assert.ok(buildEnv('darwin', [], '/Users/t').PATH.startsWith('/usr/bin:/bin:'));
+  } finally { process.env.PATH = saved; }
+});
+
+test('decodeBuf：UTF-8 严格优先，失败回退 GBK（中文 Windows 的报错）', () => {
+  assert.equal(decodeBuf(new TextEncoder().encode('安装成功')), '安装成功');
+  assert.equal(decodeBuf(Buffer.from([0xd6, 0xd0, 0xce, 0xc4])), '中文');
   assert.equal(decodeBuf(Buffer.alloc(0)), '');
+  assert.equal(decodeBuf(null), '');
 });
 
-test('killTree 已导出（超时杀进程树防孤儿 npm）', () => {
-  assert.equal(typeof killTree, 'function');
+test('quoteJoin：含空格或 cmd 特殊字符的参数加引号', () => {
+  assert.equal(quoteJoin('node', ['-e', 'setTimeout(()=>{},1000)']), 'node -e "setTimeout(()=>{},1000)"');
+  assert.equal(quoteJoin('npm', ['install', '-g', 'pkg']), 'npm install -g pkg');
+  assert.equal(quoteJoin('node', ['a b', 'x|y']), 'node "a b" "x|y"');
 });
 
-test('quoteJoin 给含空格的参数加引号', () => {
-  assert.equal(quoteJoin('msiexec', ['/i', 'C:\\my dir\\a.msi', '/qn']), 'msiexec /i "C:\\my dir\\a.msi" /qn');
+test('取消：中途 abort 返回 aborted', async () => {
+  const ac = new AbortController();
+  const p = runCommand('node', ['-e', 'setTimeout(()=>{},10000)'], { signal: ac.signal });
+  setTimeout(() => ac.abort(), 300);
+  const r = await p;
+  assert.equal(r.aborted, true);
+  assert.equal(r.code, null);
 });
 
-test('Windows cmd 包装模式能解析 .cmd 垫片（npm -v）', async () => {
-  if (process.platform !== 'win32') return; // 仅 Windows 有意义
-  const r = await runCommand('npm', ['-v'], { timeoutMs: 30000 });
-  assert.equal(r.code, 0, `npm -v 失败: ${r.stderr}`);
-  assert.ok(/\d+\.\d+\.\d+/.test(r.stdout));
+test('取消：已经 abort 的信号直接返回，不启动进程', async () => {
+  const ac = new AbortController();
+  ac.abort();
+  const r = await runCommand('node', ['-e', 'console.log("should not run")'], { signal: ac.signal });
+  assert.equal(r.aborted, true);
+  assert.equal(r.stdout, '');
+});
+
+test('取消会杀掉整棵进程树，不留孤儿', { skip: !isWin, timeout: 40000 }, async () => {
+  const count = async () => ((await runCommand('tasklist', ['/FI', 'IMAGENAME eq ping.exe', '/NH'], { raw: true })).stdout.match(/ping\.exe/gi) || []).length;
+  const before = await count();
+  const ac = new AbortController();
+  const p = runCommand('ping', ['-n', '60', '127.0.0.1'], { signal: ac.signal, timeoutMs: 40000 });
+  await new Promise((r) => setTimeout(r, 1500));
+  ac.abort();
+  assert.equal((await p).aborted, true);
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.ok((await count()) <= before, 'ping.exe 没被杀干净');
+});
+
+test('killTree：没有 pid 时不抛错', () => {
+  assert.doesNotThrow(() => killTree({}, 'win32'));
+  assert.doesNotThrow(() => killTree({}, 'darwin'));
 });

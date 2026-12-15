@@ -1,160 +1,274 @@
 // 渲染进程：纯展示 + 发指令，没有业务逻辑（业务全在主进程引擎里）。
 const $ = (s) => document.querySelector(s);
-
-const BADGE = {
-  checking: ['检测中…', 'st-checking'],
-  not_installed: ['未安装', 'st-none'],
-  installing: ['安装中…', 'st-doing'],
-  failed: ['安装失败', 'st-fail'],
-  needs_config: ['可使用 · 待登录', 'st-config'],
-  ready: ['可以用啦 ✅', 'st-ok'],
-};
+const C = window.ButlerCatalog;
+const esc = C.escapeHTML;
 
 let agents = [];
-let currentId = null;      // 面板当前展示的智能体
-let steps = [];            // [{label, state: doing|done|fail}]
-let currentAgent = null;   // 面板对应的完整数据（含 hasPostInstall）
+let view = { q: '', chip: 'all' };
+let panelId = null;          // 安装面板当前展示的智能体
+let usageId = null;          // "怎么用"弹窗当前展示的智能体
+let diagText = '';
+const live = {};             // id -> 安装过程的界面状态（步骤/阶段/用时），面板可以随时切回来看进度
+let elapsedTimer = null;
 
-// ---------- 卡片渲染 ----------
-function badgeHTML(a) {
-  const [text, cls] = BADGE[a.status] || BADGE.checking;
-  return `<span class="badge ${cls}">${text}</span>`;
-}
+const newLive = () => ({ steps: [], phase: 'installing', startedAt: Date.now(), activity: '', download: '', notice: '', error: null, version: null, cancelling: false });
+const byId = (id) => agents.find((a) => a.id === id);
 
+// ---------- 卡片 ----------
 function actionsHTML(a) {
+  const id = esc(a.id);
   switch (a.status) {
     case 'not_installed':
+      return `<button class="btn primary big" data-act="install" data-id="${id}">立即安装</button>`;
     case 'failed':
-      return `<button class="btn primary big" data-act="install" data-id="${a.id}">${a.status === 'failed' ? '重试安装' : '立即安装'}</button>
-              ${a.status === 'failed' ? '<button class="btn" data-act="log" data-id="' + a.id + '">查看日志</button>' : ''}`;
+      return `<button class="btn primary big" data-act="install" data-id="${id}">重试安装</button>
+              <button class="btn big" data-act="diag" data-id="${id}">装不上？体检</button>`;
     case 'installing':
-      return `<button class="btn big" disabled><span class="spinner"></span> 正在安装…</button>`;
-    case 'needs_config':
-      return `<button class="btn primary big" data-act="login" data-id="${a.id}">去登录 / 重新登录</button>
-              <button class="btn" data-act="reinstall" data-id="${a.id}" title="已装也可以覆盖重装">重装</button>`;
+      return `<button class="btn primary big" data-act="progress" data-id="${id}"><span class="spinner"></span> 正在安装 · 点此看进度</button>`;
     case 'ready':
-      return `<div class="ready-line">✅ 装好了${a.version ? '（' + escapeHTML(a.version) + '）' : ''}<a href="#" data-act="home" data-id="${a.id}">官网教程</a>
-              <a href="#" data-act="reinstall" data-id="${a.id}">重装</a></div>`;
+      return `<button class="btn primary big" data-act="launch" data-id="${id}">▶ 打开使用</button>
+              ${a.loginCommand ? `<button class="btn big" data-act="login" data-id="${id}">${a.login === 'no' ? '去登录' : '重新登录'}</button>` : ''}`;
     default:
       return `<button class="btn big" disabled>检测中…</button>`;
   }
 }
 
+function linksHTML(a) {
+  const id = esc(a.id);
+  const links = [`<a href="#" data-act="usage" data-id="${id}">怎么用</a>`];
+  if (a.status === 'ready') links.push(`<a href="#" data-act="reinstall" data-id="${id}" title="已装的话会更新到最新版">更新 / 重装</a>`);
+  if (a.status === 'failed') links.push(`<a href="#" data-act="log" data-id="${id}">查看日志</a>`);
+  if (a.homepage) links.push(`<a href="#" data-act="home" data-id="${id}">官网</a>`);
+  return links.join('<span class="dot">·</span>');
+}
+
 function cardHTML(a) {
+  const st = C.statusLabel(a);
+  const region = C.REGION[a.region] || C.REGION.any;
+  const free = C.freeLabel(a.free);
   return `
-  <div class="card" data-card="${a.id}">
+  <div class="card ${a.featured ? 'featured' : ''}" data-card="${esc(a.id)}">
     <div class="card-top">
-      <span class="icon">${a.icon || '📦'}</span>
-      ${badgeHTML(a)}
+      <span class="icon">${esc(a.icon)}</span>
+      <span class="badge ${st.cls}">${st.text}</span>
     </div>
-    <h2>${a.name} <span class="diff ${a.difficulty === '入门' ? 'd-easy' : 'd-hard'}">${a.difficulty}</span></h2>
-    <p class="tagline">${escapeHTML(a.tagline)}</p>
+    <h2>${esc(a.name)}<span class="vendor">${esc(a.vendor)}</span></h2>
+    <p class="tagline">${esc(a.tagline)}</p>
+    <div class="tags">
+      <span class="diff ${a.difficulty === '入门' ? 'd-easy' : 'd-hard'}">${esc(a.difficulty)}</span>
+      <span class="tag ${region.cls}">${region.text}</span>
+      ${free ? `<span class="tag ${free.cls}">${free.text}</span>` : ''}
+    </div>
+    <p class="account">账号：${esc(a.account)}</p>
+    ${a.notice ? `<p class="notice-line">⚠️ ${esc(a.notice)}</p>` : ''}
     <div class="actions">${actionsHTML(a)}</div>
+    <div class="links">${linksHTML(a)}</div>
   </div>`;
 }
 
-function escapeHTML(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function render() {
+  const list = C.sortAgents(C.filterAgents(agents, view));
+  $('#cards').innerHTML = list.map(cardHTML).join('');
+  $('#empty').classList.toggle('hidden', list.length > 0);
+  $('#count').textContent = list.length === agents.length ? `共 ${agents.length} 个` : `显示 ${list.length} / ${agents.length} 个`;
 }
 
-function render() {
-  $('#cards').innerHTML = agents.map(cardHTML).join('');
+function renderChips() {
+  $('#chips').innerHTML = C.CHIPS.map((c) => `<button class="chip ${view.chip === c.id ? 'on' : ''}" data-chip="${c.id}">${c.text}</button>`).join('');
 }
 
 // ---------- 安装面板 ----------
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+
 function openPanel(a) {
-  currentId = a.id;
-  currentAgent = a;
-  steps = [];
+  panelId = a.id;
   $('#panel-title').textContent = `安装 ${a.name}`;
-  $('#panel-steps').innerHTML = '';
-  $('#panel-download').classList.add('hidden');
-  $('#panel-notice').classList.add('hidden');
-  $('#panel-error').classList.add('hidden');
-  $('#panel-success').classList.add('hidden');
-  $('#panel-login').classList.add('hidden');
-  $('#panel-backdrop').classList.remove('hidden');
+  show('#panel-backdrop', true);
+  renderPanel();
 }
 
 function closePanel() {
-  $('#panel-backdrop').classList.add('hidden');
-  currentId = null;
-  currentAgent = null;
+  show('#panel-backdrop', false);
+  panelId = null;
+  stopElapsed();
 }
 
-function renderSteps() {
-  $('#panel-steps').innerHTML = steps.map((s) => {
+function startElapsed() {
+  stopElapsed();
+  elapsedTimer = setInterval(() => {
+    const l = live[panelId];
+    if (!l || l.phase !== 'installing') return stopElapsed();
+    const s = Math.floor((Date.now() - l.startedAt) / 1000);
+    $('#panel-elapsed').textContent = `已用 ${Math.floor(s / 60)} 分 ${s % 60} 秒`;
+  }, 1000);
+}
+
+function stopElapsed() {
+  if (elapsedTimer) clearInterval(elapsedTimer);
+  elapsedTimer = null;
+}
+
+function renderPanel() {
+  const a = byId(panelId);
+  const l = live[panelId];
+  if (!a || !l) return closePanel();
+  $('#panel-steps').innerHTML = l.steps.map((s) => {
     const mark = s.state === 'done' ? '✅' : s.state === 'fail' ? '❌' : '<span class="spinner"></span>';
-    return `<li class="${s.state}">${mark} ${escapeHTML(s.label)}</li>`;
+    return `<li class="${s.state}">${mark} ${esc(s.label)}</li>`;
   }).join('');
+  const installing = l.phase === 'installing';
+  show('#panel-activity', installing && !!l.activity);
+  $('#panel-activity').textContent = l.activity || '';
+  show('#panel-download', installing && !!l.download);
+  $('#panel-download').textContent = l.download || '';
+  show('#panel-elapsed', installing);
+  show('#panel-notice', installing && !!l.notice);
+  $('#panel-notice').textContent = l.notice || '';
+  show('#panel-live-actions', installing);
+  $('#panel-abort').disabled = l.cancelling;
+  $('#panel-abort').textContent = l.cancelling ? '正在取消…' : '取消安装';
+  $('#panel-retry').style.display = l.error && l.error.canRetry === false ? 'none' : '';
+  show('#panel-diag', !!(l.error && !l.error.cancelled));
+
+  show('#panel-error', l.phase === 'error' || l.phase === 'cancelled');
+  if (l.phase === 'error') {
+    $('#panel-error-title').textContent = l.error ? l.error.title : '安装失败';
+    $('#panel-error-detail').textContent = l.error ? l.error.detail : '';
+    $('#panel-retry').textContent = '重试';
+  } else if (l.phase === 'cancelled') {
+    $('#panel-error-title').textContent = '已取消安装';
+    $('#panel-error-detail').textContent = '没有装完。想装的时候点"重新安装"。';
+    $('#panel-retry').textContent = '重新安装';
+    $('#panel-retry').style.display = '';
+  }
+
+  const ok = l.phase === 'success';
+  show('#panel-success', ok);
+  if (ok) {
+    $('#panel-success-version').textContent = l.version ? `版本：${l.version}` : '';
+    const steps = (a.usage || []).map((s) => `<li>${esc(s)}</li>`).join('');
+    let hint = '';
+    if (a.login === 'no') hint = '<p class="hint warn">检测到你还没登录：第一次打开会提示登录，按提示做就行。</p>';
+    else if (!a.hasLoginCheck && a.loginCommand) hint = '<p class="hint">第一次打开一般会提示登录，按提示做就行。</p>';
+    $('#panel-success-usage').innerHTML = `<div class="guide-title">接下来怎么用</div><ol class="usage">${steps}</ol>${hint}`;
+    show('#panel-login', !!a.loginCommand);
+  }
+  if (installing) startElapsed(); else stopElapsed();
 }
 
 function onProgress(ev) {
-  if (!currentId || ev.id !== currentId) return;
-  if (ev.type === 'step-start') {
-    if (ev.index === 0) steps = [];
-    steps[ev.index] = { label: ev.label, state: 'doing' };
-    renderSteps();
-    $('#panel-retry').style.display = '';
-    $('#panel-error').classList.add('hidden');
-    $('#panel-success').classList.add('hidden');
-  } else if (ev.type === 'step-done') {
-    if (steps[ev.index]) steps[ev.index].state = 'done';
-    renderSteps();
-  } else if (ev.type === 'download') {
-    const el = $('#panel-download');
-    el.classList.remove('hidden');
-    el.textContent = ev.total ? `下载中… ${(ev.got / 1048576).toFixed(1)} / ${(ev.total / 1048576).toFixed(1)} MB` : `下载中… ${(ev.got / 1048576).toFixed(1)} MB`;
-  } else if (ev.type === 'notice') {
-    const el = $('#panel-notice');
-    el.classList.remove('hidden');
-    el.textContent = ev.message;
-  } else if (ev.type === 'verify') {
-    steps[steps.length] = { label: '验证安装…', state: 'doing' };
-    renderSteps();
-  } else if (ev.type === 'install-success') {
-    if (steps.length) steps[steps.length - 1].state = 'done';
-    renderSteps();
-    $('#panel-download').classList.add('hidden');
-    $('#panel-notice').classList.add('hidden');
-    $('#panel-success-version').textContent = ev.version ? `版本：${ev.version}` : '';
-    $('#panel-success-guide').textContent = currentAgent && currentAgent.hasPostInstall ? '还差最后一步：登录。点下面的按钮，会弹出一个黑色终端窗口，跟着里面的提示做就行。' : '这个智能体不用登录，打开终端输入它的名字就能用了。';
-    if (currentAgent && currentAgent.hasPostInstall) $('#panel-login').classList.remove('hidden');
-    $('#panel-success').classList.remove('hidden');
-  } else if (ev.type === 'step-failed') {
-    if (steps[ev.index]) steps[ev.index].state = 'fail';
-    renderSteps();
-    $('#panel-download').classList.add('hidden');
-    $('#panel-error-title').textContent = ev.error ? ev.error.title : '安装失败';
-    $('#panel-error-detail').textContent = ev.error ? ev.error.detail : '';
-    $('#panel-error').classList.remove('hidden');
-  } else if (ev.type === 'install-failed') {
-    $('#panel-error-title').textContent = ev.error ? ev.error.title : '安装失败';
-    $('#panel-error-detail').textContent = ev.error ? ev.error.detail : '';
-    // busy 拒绝这类错误不可重试（重试也是被拒），把重试按钮藏起来
-    $('#panel-retry').style.display = ev.error && ev.error.canRetry === false ? 'none' : '';
-    $('#panel-error').classList.remove('hidden');
+  const l = live[ev.id] || (live[ev.id] = newLive());
+  switch (ev.type) {
+    case 'step-start':
+      if (ev.index === 0) { l.steps = []; l.startedAt = Date.now(); l.phase = 'installing'; l.error = null; l.activity = ''; l.download = ''; l.notice = ''; }
+      l.steps[ev.index] = { label: ev.label, state: 'doing' };
+      break;
+    case 'step-done':
+      if (l.steps[ev.index]) l.steps[ev.index].state = 'done';
+      l.activity = '';
+      l.download = '';
+      break;
+    case 'step-failed':
+      if (l.steps[ev.index]) l.steps[ev.index].state = 'fail';
+      if (!(ev.error && ev.error.cancelled)) { l.phase = 'error'; l.error = ev.error || null; }
+      break;
+    case 'download':
+      l.download = ev.total ? `下载中 ${(ev.got / 1048576).toFixed(1)} / ${(ev.total / 1048576).toFixed(1)} MB` : `下载中 ${(ev.got / 1048576).toFixed(1)} MB`;
+      break;
+    case 'activity':
+      l.activity = ev.text;
+      break;
+    case 'notice':
+      l.notice = ev.message;
+      break;
+    case 'verify':
+      l.steps[l.steps.length] = { label: '验证安装', state: 'doing' };
+      break;
+    case 'install-success':
+      if (l.steps.length) l.steps[l.steps.length - 1].state = 'done';
+      l.phase = 'success';
+      l.version = ev.version || null;
+      l.cancelling = false;
+      break;
+    case 'install-failed':
+      l.phase = 'error';
+      l.error = ev.error || null;
+      l.cancelling = false;
+      break;
+    case 'install-cancelled':
+      l.phase = 'cancelled';
+      l.cancelling = false;
+      break;
+    default:
+      break;
   }
+  if (panelId === ev.id) renderPanel();
 }
 
-// ---------- 事件绑定 ----------
+// ---------- 怎么用 ----------
+function openUsage(a) {
+  usageId = a.id;
+  const steps = (a.usage || []).map((s) => `<li>${esc(s)}</li>`).join('');
+  $('#usage-title').textContent = `${a.name} 怎么用`;
+  $('#usage-body').innerHTML = `
+    <div class="kv"><span>需要的账号</span><b>${esc(a.account)}</b></div>
+    <div class="kv"><span>启动命令</span><code>${esc(a.launch)}</code></div>
+    <ol class="usage">${steps}</ol>
+    ${a.loginGuide ? `<p class="hint">登录：${esc(a.loginGuide)}</p>` : ''}`;
+  show('#usage-login', !!a.loginCommand);
+  show('#usage-backdrop', true);
+}
+
+// ---------- 电脑体检 ----------
+async function runDiag() {
+  const btn = $('#diag-run');
+  btn.disabled = true;
+  btn.textContent = '体检中…（约 10 秒）';
+  $('#diag-list').innerHTML = '<div class="diag-pending"><span class="spinner"></span> 正在检查，请稍等</div>';
+  $('#diag-copy').disabled = true;
+  const res = await window.butler.diagnose();
+  btn.disabled = false;
+  btn.textContent = '重新体检';
+  diagText = res.text || '';
+  $('#diag-copy').disabled = !diagText;
+  const mark = { ok: '✅', warn: '⚠️', fail: '❌', info: 'ℹ️' };
+  $('#diag-list').innerHTML = (res.checks || []).length
+    ? res.checks.map((c) => `<div class="diag-row ${c.level}"><span class="diag-mark">${mark[c.level] || '•'}</span><span><div>${esc(c.summary)}</div>${c.detail ? `<div class="diag-detail">${esc(c.detail)}</div>` : ''}</span></div>`).join('')
+    : `<div class="diag-row fail"><span class="diag-mark">❌</span><span>${esc(diagText || '体检没跑完')}</span></div>`;
+}
+
+function openDiag() {
+  show('#diag-backdrop', true);
+  if (!$('#diag-list .diag-row')) runDiag();
+}
+
+// ---------- 事件 ----------
 document.addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-chip]');
+  if (chip) { view.chip = chip.dataset.chip; renderChips(); render(); return; }
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
+  const a = byId(btn.dataset.id);
   const id = btn.dataset.id;
-  const a = agents.find((x) => x.id === id);
   switch (btn.dataset.act) {
     case 'install':
-      if (a) openPanel(a);
-      window.butler.installAgent(id);
-      break;
     case 'reinstall':
       e.preventDefault();
-      if (a) openPanel(a);
+      if (a) { live[id] = newLive(); openPanel(a); }
       window.butler.installAgent(id);
       break;
+    case 'progress':
+      if (a && live[id]) openPanel(a);
+      break;
+    case 'launch':
+      window.butler.launchAgent(id);
+      break;
     case 'login':
-      window.butler.postInstall(id);
+      window.butler.loginAgent(id);
+      break;
+    case 'usage':
+      e.preventDefault();
+      if (a) openUsage(a);
       break;
     case 'log':
       window.butler.openLog(id);
@@ -163,22 +277,51 @@ document.addEventListener('click', (e) => {
       e.preventDefault();
       if (a && a.homepage) window.butler.openExternal(a.homepage);
       break;
+    case 'diag':
+      openDiag();
+      break;
     default:
       break;
   }
 });
 
-$('#panel-retry').addEventListener('click', () => {
-  if (!currentId) return;
-  const a = agents.find((x) => x.id === currentId);
-  openPanel(a);
-  window.butler.installAgent(currentId);
+$('#panel-abort').addEventListener('click', () => {
+  if (!panelId) return;
+  live[panelId].cancelling = true;
+  renderPanel();
+  window.butler.cancelInstall();
 });
-$('#panel-log').addEventListener('click', () => currentId && window.butler.openLog(currentId));
-$('#panel-cancel').addEventListener('click', closePanel);
+$('#panel-retry').addEventListener('click', () => {
+  if (!panelId) return;
+  const a = byId(panelId);
+  const id = panelId;
+  if (a) { live[id] = newLive(); openPanel(a); }
+  window.butler.installAgent(id);
+});
+$('#panel-log').addEventListener('click', () => panelId && window.butler.openLog(panelId));
+$('#panel-log-live').addEventListener('click', () => panelId && window.butler.openLog(panelId));
+$('#panel-diag').addEventListener('click', openDiag);
 $('#panel-close').addEventListener('click', closePanel);
 $('#panel-done').addEventListener('click', closePanel);
-$('#panel-login').addEventListener('click', () => { if (currentId) window.butler.postInstall(currentId); });
+$('#panel-launch').addEventListener('click', () => { if (panelId) { window.butler.launchAgent(panelId); closePanel(); } });
+$('#panel-login').addEventListener('click', () => { if (panelId) window.butler.loginAgent(panelId); });
+
+$('#usage-close').addEventListener('click', () => show('#usage-backdrop', false));
+$('#usage-launch').addEventListener('click', () => { if (usageId) { window.butler.launchAgent(usageId); show('#usage-backdrop', false); } });
+$('#usage-login').addEventListener('click', () => { if (usageId) window.butler.loginAgent(usageId); });
+
+$('#diag-close').addEventListener('click', () => show('#diag-backdrop', false));
+$('#diag-run').addEventListener('click', runDiag);
+// 顶部常驻的"电脑体检"入口（安装失败面板里的入口是上面的 #panel-diag）
+$('#diag-btn').addEventListener('click', openDiag);
+$('#diag-copy').addEventListener('click', async () => {
+  const ok = await window.butler.copyText(diagText);
+  const b = $('#diag-copy');
+  const old = b.textContent;
+  b.textContent = ok && ok.ok ? '已复制 ✓' : '复制失败';
+  setTimeout(() => { b.textContent = old; }, 1800);
+});
+
 $('#refresh-btn').addEventListener('click', async () => {
   const b = $('#refresh-btn');
   b.disabled = true;
@@ -187,21 +330,32 @@ $('#refresh-btn').addEventListener('click', async () => {
   agents = await window.butler.listAgents();
   render();
   b.disabled = false;
-  b.textContent = '🔄 重新检测已装的';
+  b.textContent = '🔄 重新检测';
 });
+
+$('#search').addEventListener('input', (e) => { view.q = e.target.value; render(); });
 $('#banner-close').addEventListener('click', () => {
   $('#banner').classList.add('hidden');
-  try { localStorage.setItem('banner-dismissed', '1'); } catch {}
+  try { localStorage.setItem('banner-dismissed', '1'); } catch { /* 隐私模式下存不了就算了 */ }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('#diag-backdrop').classList.contains('hidden')) return show('#diag-backdrop', false);
+  if (!$('#usage-backdrop').classList.contains('hidden')) return show('#usage-backdrop', false);
+  if (!$('#panel-backdrop').classList.contains('hidden')) closePanel();
 });
 
 // ---------- 启动 ----------
 (async function init() {
-  try { if (!localStorage.getItem('banner-dismissed')) $('#banner').classList.remove('hidden'); } catch { $('#banner').classList.remove('hidden'); }
+  try { if (!localStorage.getItem('banner-dismissed')) show('#banner', true); } catch { show('#banner', true); }
+  renderChips();
   agents = await window.butler.listAgents();
   render();
   window.butler.onState((st) => {
     const i = agents.findIndex((a) => a.id === st.id);
-    if (i > -1) { agents[i] = { ...agents[i], ...st }; render(); }
+    if (i > -1) agents[i] = { ...agents[i], ...st };
+    render();
+    if (panelId === st.id && live[panelId] && live[panelId].phase === 'success') renderPanel();
   });
   window.butler.onProgress(onProgress);
 })();

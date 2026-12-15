@@ -2,23 +2,37 @@
   "id": "claude-code",
   "name": "Claude Code",
   "icon": "🤖",
-  "difficulty": "进阶",
+  "vendor": "Anthropic",
   "tagline": "Anthropic 官方编程智能体，直接在你电脑上写代码、改文件、跑命令",
+  "difficulty": "进阶",
+  "region": "global",
+  "account": "Claude 账号（Pro / Max 订阅），或者 Anthropic API Key",
+  "free": false,
+  "order": 75,
   "homepage": "https://claude.com/product/claude-code",
-  "sourceDocs": "https://docs.claude.com/en/docs/claude-code/setup",
-  "deps": [],
+  "notice": "Claude 在国内不能直接访问，登录和使用都需要国际网络。",
+  "deps": [{ "type": "node" }],
   "install": {
     "win": [
-      { "kind": "script-run", "label": "下载官方安装器并安装（约 1-2 分钟）", "command": "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; irm https://claude.ai/install.ps1 | iex" }
+      { "kind": "npm-global", "label": "安装 Claude Code（约 2-5 分钟）", "package": "@anthropic-ai/claude-code" }
     ],
     "mac": [
-      { "kind": "script-run", "label": "下载官方安装器并安装（约 1-2 分钟）", "command": "curl -fsSL https://claude.ai/install.sh | bash" }
+      { "kind": "npm-global", "label": "安装 Claude Code（约 2-5 分钟）", "package": "@anthropic-ai/claude-code" }
     ]
   },
-  "verify": { "command": "claude --version", "expectExit": 0 },
+  "verify": { "command": "claude --version" },
+  "launch": "claude",
+  "loginCheck": { "command": "claude auth status" },
   "postInstall": {
-    "kind": "terminal-login",
     "command": "claude",
-    "guide": "弹出终端后按提示用浏览器登录你的 Claude 账号，登录完就能用了"
+    "guide": "弹出终端后按提示用浏览器登录 Claude 账号（需要国际网络）"
+  },
+  "usage": {
+    "steps": [
+      "点“打开使用”，会弹出一个终端窗口",
+      "第一次用按提示用浏览器登录，或者把 API Key 粘贴进去",
+      "登录后直接打字说出你想做什么，例如：帮我做一个记账网页",
+      "想退出就在终端里输入 /exit 再回车"
+    ]
   }
 }

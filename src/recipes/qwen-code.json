@@ -1,24 +1,36 @@
 {
   "id": "qwen-code",
   "name": "Qwen Code",
-  "icon": "🐧",
-  "difficulty": "入门",
+  "icon": "🔮",
+  "vendor": "阿里通义",
   "tagline": "阿里通义出品，国内直连不用翻墙，中文支持最好",
+  "difficulty": "入门",
+  "region": "cn",
+  "account": "Qwen 账号（需要 Plus 或 Pro 订阅），也可以用阿里云百炼 API Key",
+  "featured": true,
+  "order": 20,
   "homepage": "https://github.com/QwenLM/qwen-code",
-  "sourceDocs": "https://www.npmjs.com/package/@qwen-code/qwen-code",
-  "deps": [{ "type": "node", "minVersion": 18 }],
+  "deps": [{ "type": "node", "minVersion": 22 }],
   "install": {
     "win": [
-      { "kind": "npm-global", "label": "安装 Qwen Code（走国内镜像，约 2-5 分钟）", "package": "@qwen-code/qwen-code" }
+      { "kind": "npm-global", "label": "安装 Qwen Code（约 2-5 分钟）", "package": "@qwen-code/qwen-code" }
     ],
     "mac": [
       { "kind": "npm-global", "label": "安装 Qwen Code（约 2-5 分钟）", "package": "@qwen-code/qwen-code" }
     ]
   },
-  "verify": { "command": "qwen --version", "expectExit": 0 },
+  "verify": { "command": "qwen --version" },
+  "launch": "qwen",
   "postInstall": {
-    "kind": "terminal-login",
     "command": "qwen",
-    "guide": "弹出终端后按提示登录或填入 API Key（国内直连，不用翻墙）"
+    "guide": "弹出终端后输入 /auth 登录，或者按提示填入 API Key（国内直连，不用翻墙）"
+  },
+  "usage": {
+    "steps": [
+      "点“打开使用”，会弹出一个终端窗口",
+      "第一次用要在终端里输入 /auth 回车：选“Qwen Account”用浏览器登录，或者选填 API Key",
+      "登录后直接打字说出你想做什么，例如：帮我写一个计算个税的 Excel 公式",
+      "想退出就在终端里输入 /quit 再回车"
+    ]
   }
 }

@@ -1,0 +1,36 @@
+{
+  "id": "auggie",
+  "name": "Auggie",
+  "icon": "🅰️",
+  "vendor": "Augment Code",
+  "tagline": "Augment 的命令行编程智能体，擅长处理大型代码库",
+  "difficulty": "进阶",
+  "region": "global",
+  "account": "Augment 账号（在官网注册）",
+  "order": 89,
+  "homepage": "https://www.augmentcode.com",
+  "notice": "Augment 的服务器在国外，登录和使用都需要国际网络。",
+  "deps": [{ "type": "node", "min": "20.6.0" }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 Auggie（约 1-3 分钟）", "package": "@augmentcode/auggie" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 Auggie（约 1-3 分钟）", "package": "@augmentcode/auggie" }
+    ]
+  },
+  "verify": { "command": "auggie --version" },
+  "launch": "auggie",
+  "postInstall": {
+    "command": "auggie auth login",
+    "guide": "弹出终端后登录 Augment 账号（需要国际网络）"
+  },
+  "usage": {
+    "steps": [
+      "先点卡片上的“登录”，在弹出的终端里登录 Augment 账号（需要国际网络）",
+      "再点“打开使用”，会弹出一个终端窗口",
+      "直接打字说出你想做什么，例如：帮我看看这个项目从哪里开始读",
+      "想退出就按两次 Ctrl+C"
+    ]
+  }
+}

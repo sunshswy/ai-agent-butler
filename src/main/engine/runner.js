@@ -7,24 +7,41 @@ const { spawn } = require('child_process');
 const os = require('os');
 const path = require('path');
 
-// 刚装完 Node 本进程 PATH 刷新不了，用已知安装目录兜底
+// 刚装完 Node 本进程 PATH 刷新不了，用已知安装目录兜底。
+// 各家官方脚本自带的安装目录（如 ~/.kimi-code/bin）不写死在这里，由配方的 extraPath 传入。
 function knownDirs(platform = process.platform, home = os.homedir()) {
   if (platform === 'win32') {
     return [
       'C:\\Program Files\\nodejs',
       path.join(home, 'AppData', 'Roaming', 'npm'),
-      path.join(home, '.local', 'bin'), // claude 官方原生安装器装这里，缺了会"装完验证失败"死循环
+      path.join(home, '.local', 'bin'),
+      // Git for Windows 的默认安装目录：用户按提示装完 Git 后不用重启本工具，点"重试"就能找到
+      'C:\\Program Files\\Git\\cmd',
+      'C:\\Program Files (x86)\\Git\\cmd',
+      path.join(home, 'AppData', 'Local', 'Programs', 'Git', 'cmd'),
     ];
   }
   // 显式 POSIX 拼接：本函数在 Windows 上也会被测试调用，path.join 会变成反斜杠
   return ['/usr/local/bin', '/opt/homebrew/bin', `${home}/.local/bin`, `${home}/.npm-global/bin`];
 }
 
-function buildEnv(platform = process.platform) {
+// 配方里的目录允许写 "~/.kimi-code/bin"，按目标平台的主目录展开。
+// 不用 path.join：在 Windows 上测试 mac 的路径时它会把 / 拼成反斜杠；分隔符跟随主目录的风格
+function expandHome(dir, home = os.homedir()) {
+  const s = String(dir);
+  if (s === '~') return home;
+  if (s.startsWith('~/') || s.startsWith('~\\')) {
+    const win = /[\\]/.test(home) && !/\//.test(home);
+    return win ? `${home}\\${s.slice(2).replace(/\//g, '\\')}` : `${home}/${s.slice(2).replace(/\\/g, '/')}`;
+  }
+  return s;
+}
+
+function buildEnv(platform = process.platform, extraDirs = [], home = os.homedir()) {
   const env = { ...process.env };
   const cur = env.PATH || (platform === 'win32' ? 'C:\\Windows\\System32' : '/usr/bin:/bin');
   const sep = platform === 'win32' ? ';' : ':';
-  env.PATH = [cur, ...knownDirs(platform)].join(sep);
+  env.PATH = [cur, ...knownDirs(platform, home), ...(extraDirs || []).map((d) => expandHome(d, home))].join(sep);
   return env;
 }
 
@@ -54,30 +71,46 @@ function killTree(child, platform = process.platform) {
   }
 }
 
-function runCommand(command, args = [], { timeoutMs = 600000, cwd, onOutput, env, raw = false, platform = process.platform } = {}) {
+// signal：AbortSignal，用户点"取消安装"时杀掉整棵进程树并返回 aborted:true
+function runCommand(command, args = [], { timeoutMs = 600000, cwd, onOutput, env, raw = false, platform = process.platform, signal, extraDirs = [] } = {}) {
   return new Promise((resolve) => {
+    const collect = (extra) => ({ code: null, stdout: decodeBuf(Buffer.concat(outChunks)), stderr: decodeBuf(Buffer.concat(errChunks)), ...extra });
+    const outChunks = [], errChunks = [];
+    let done = false;
+    let onAbort = null;
+    const finish = (r) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (signal && onAbort) signal.removeEventListener('abort', onAbort);
+      resolve(r);
+    };
+    const timer = setTimeout(() => { killTree(child, platform); finish(collect({ timedOut: true })); }, timeoutMs);
+
+    if (signal && signal.aborted) { clearTimeout(timer); return resolve({ code: null, stdout: '', stderr: '', aborted: true }); }
+
     let exe = command, finalArgs = args;
     if (platform === 'win32' && !raw) {
       exe = 'cmd.exe';
       finalArgs = ['/d', '/s', '/c', quoteJoin(command, args)];
     }
     const child = spawn(exe, finalArgs, {
-      env: env || buildEnv(platform), cwd, windowsHide: true,
+      env: env || buildEnv(platform, extraDirs), cwd, windowsHide: true,
       // 关键：node 的 spawn 会给含空格参数自动重新加引号，把手工拼好的 cmd 字符串再包一层会解析错乱。
       // 引号由 quoteJoin 全权负责，这里必须逐字传参。
       windowsVerbatimArguments: platform === 'win32' && !raw,
       // posix 下 detached 才能用负 pid 杀整组进程
       detached: platform !== 'win32',
     });
-    const outChunks = [], errChunks = [];
-    let done = false;
-    const finish = (r) => { if (!done) { done = true; clearTimeout(timer); resolve(r); } };
-    const timer = setTimeout(() => { killTree(child, platform); finish({ code: null, stdout: decodeBuf(Buffer.concat(outChunks)), stderr: decodeBuf(Buffer.concat(errChunks)), timedOut: true }); }, timeoutMs);
+    if (signal) {
+      onAbort = () => { killTree(child, platform); finish(collect({ aborted: true })); };
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
     child.stdout.on('data', (d) => { outChunks.push(d); if (onOutput) onOutput('out', decodeBuf(d)); });
     child.stderr.on('data', (d) => { errChunks.push(d); if (onOutput) onOutput('err', decodeBuf(d)); });
-    child.on('error', (err) => finish({ code: null, stdout: decodeBuf(Buffer.concat(outChunks)), stderr: decodeBuf(Buffer.concat(errChunks)) + err.message, timedOut: false, spawnError: err.code }));
-    child.on('close', (code) => finish({ code, stdout: decodeBuf(Buffer.concat(outChunks)), stderr: decodeBuf(Buffer.concat(errChunks)), timedOut: false }));
+    child.on('error', (err) => finish(collect({ stderr: decodeBuf(Buffer.concat(errChunks)) + err.message, spawnError: err.code })));
+    child.on('close', (code) => finish(collect({ code })));
   });
 }
 
-module.exports = { runCommand, buildEnv, knownDirs, quoteJoin, decodeBuf, killTree };
+module.exports = { runCommand, buildEnv, knownDirs, expandHome, quoteJoin, decodeBuf, killTree };

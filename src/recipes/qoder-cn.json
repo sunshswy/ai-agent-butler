@@ -1,0 +1,35 @@
+{
+  "id": "qoder-cn",
+  "name": "Qoder CLI 国内版",
+  "icon": "⚡",
+  "vendor": "阿里 Qoder",
+  "tagline": "Qoder 的国内版，国内直连，装好登录就能用",
+  "difficulty": "入门",
+  "region": "cn",
+  "account": "Qoder 账号（用手机号或邮箱注册）",
+  "order": 60,
+  "homepage": "https://qoder.com",
+  "deps": [{ "type": "node", "min": "20.18.1" }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 Qoder CLI 国内版（约 1-3 分钟）", "package": "@qodercn-ai/qoderclicn" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 Qoder CLI 国内版（约 1-3 分钟）", "package": "@qodercn-ai/qoderclicn" }
+    ]
+  },
+  "verify": { "command": "qodercn --version" },
+  "launch": "qodercn",
+  "postInstall": {
+    "command": "qodercn login",
+    "guide": "弹出终端后按提示登录 Qoder 账号，登录完就能用了"
+  },
+  "usage": {
+    "steps": [
+      "点“打开使用”，会弹出一个终端窗口",
+      "第一次用要在终端里输入 /login 回车，按提示登录 Qoder 账号",
+      "登录后直接打字说出你想做什么，例如：帮我做一个个人主页",
+      "想退出就按两次 Ctrl+C"
+    ]
+  }
+}

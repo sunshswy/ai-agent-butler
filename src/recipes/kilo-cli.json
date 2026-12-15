@@ -1,0 +1,35 @@
+{
+  "id": "kilo-cli",
+  "name": "Kilo Code CLI",
+  "icon": "🛠️",
+  "vendor": "Kilo Code",
+  "tagline": "开源的编程智能体，可以用 Kilo 的额度，也可以接自己的模型",
+  "difficulty": "进阶",
+  "region": "any",
+  "account": "Kilo 账号（用 Kilo 的额度），或者自己的 API Key",
+  "order": 88,
+  "homepage": "https://kilo.ai",
+  "deps": [{ "type": "node" }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 Kilo Code CLI（约 2-4 分钟）", "package": "@kilocode/cli" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 Kilo Code CLI（约 2-4 分钟）", "package": "@kilocode/cli" }
+    ]
+  },
+  "verify": { "command": "kilo --version" },
+  "launch": "kilo",
+  "postInstall": {
+    "command": "kilo auth",
+    "guide": "弹出终端后登录 Kilo 账号，或者填自己的 API Key"
+  },
+  "usage": {
+    "steps": [
+      "先点卡片上的“登录”，在弹出的终端里登录 Kilo 账号，或者填自己的 API Key",
+      "再点“打开使用”，会弹出一个终端窗口",
+      "直接打字说出你想做什么，例如：帮我写一个抓取网页标题的脚本",
+      "想退出就按两次 Ctrl+C"
+    ]
+  }
+}

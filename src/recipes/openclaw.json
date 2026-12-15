@@ -2,23 +2,34 @@
   "id": "openclaw",
   "name": "OpenClaw",
   "icon": "🦞",
+  "vendor": "OpenClaw 开源社区",
+  "tagline": "24 小时在线的个人 AI 助理，能接 Telegram、Discord 这类聊天软件，当你的员工",
   "difficulty": "进阶",
-  "tagline": "24 小时在线的个人 AI 助理，能接微信、Telegram 当你的员工",
+  "region": "any",
+  "account": "看你接哪家模型：可以用自己的 API Key，也可以接本机其他智能体",
+  "order": 90,
   "homepage": "https://openclaw.ai",
-  "sourceDocs": "https://docs.openclaw.ai/install",
-  "deps": [{ "type": "node", "minVersion": 24 }],
+  "notice": "它对 Node.js 版本要求很严（24.16 以上或 26.1 以上）。电脑上的版本不满足时，我会自动帮你升级 Node.js。",
+  "deps": [{ "type": "node", "anyOf": [{ "min": "24.16.0", "maxMajor": 24 }, { "min": "26.1.0" }] }],
   "install": {
     "win": [
-      { "kind": "npm-global", "label": "安装 OpenClaw（走国内镜像，体积较大，约 5-10 分钟）", "package": "openclaw" }
+      { "kind": "npm-global", "label": "安装 OpenClaw（体积较大，约 5-10 分钟）", "package": "openclaw" }
     ],
     "mac": [
       { "kind": "npm-global", "label": "安装 OpenClaw（体积较大，约 5-10 分钟）", "package": "openclaw" }
     ]
   },
-  "verify": { "command": "openclaw --version", "expectExit": 0 },
+  "verify": { "command": "openclaw --version" },
+  "launch": "openclaw onboard",
   "postInstall": {
-    "kind": "terminal-login",
     "command": "openclaw onboard",
     "guide": "弹出终端后跟着向导一步步配置（选模型、接聊天软件）。配置比较长，属于进阶玩法"
+  },
+  "usage": {
+    "steps": [
+      "点“打开使用”，会启动配置向导",
+      "跟着向导选模型、连接聊天软件",
+      "配置完成后，按它给出的管理地址在浏览器里打开就能用"
+    ]
   }
 }

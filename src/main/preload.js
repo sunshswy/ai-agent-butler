@@ -4,11 +4,15 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('butler', {
   listAgents: () => ipcRenderer.invoke('agents:list'),
   installAgent: (id) => ipcRenderer.invoke('agents:install', id),
-  postInstall: (id) => ipcRenderer.invoke('agents:post-install', id),
+  cancelInstall: () => ipcRenderer.invoke('agents:cancel'),
+  launchAgent: (id) => ipcRenderer.invoke('agents:launch', id),
+  loginAgent: (id) => ipcRenderer.invoke('agents:login', id),
   openLog: (id) => ipcRenderer.invoke('agents:open-log', id),
   refresh: () => ipcRenderer.invoke('agents:refresh'),
   openExternal: (url) => ipcRenderer.invoke('app:open-external', url),
   env: () => ipcRenderer.invoke('app:env'),
+  diagnose: () => ipcRenderer.invoke('app:diagnose'),
+  copyText: (text) => ipcRenderer.invoke('app:copy', text),
   onProgress: (cb) => ipcRenderer.on('install:progress', (e, ev) => cb(ev)),
   onState: (cb) => ipcRenderer.on('agents:state', (e, st) => cb(st)),
 });
