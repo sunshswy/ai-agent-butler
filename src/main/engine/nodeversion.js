@@ -42,4 +42,11 @@ function npmSupportsAllowScripts(version) {
   return v.major > 11 || (v.major === 11 && v.minor >= 16);
 }
 
-module.exports = { parseVersion, cmp, nodeSatisfied, pickLts, npmSupportsAllowScripts };
+// 已装版本是否比最新版旧（两边都能解析出 大.小.补丁 才比较，否则不算"有更新"，宁可不提示）
+function isNewer(installedText, latestText) {
+  const a = parseVersion(installedText);
+  const b = parseVersion(latestText);
+  return !!(a && b && cmp(b, a) > 0);
+}
+
+module.exports = { parseVersion, cmp, isNewer, nodeSatisfied, pickLts, npmSupportsAllowScripts };

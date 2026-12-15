@@ -5,13 +5,14 @@ const esc = C.escapeHTML;
 
 let agents = [];
 let view = { q: '', chip: 'all' };
-let panelId = null;          // 安装面板当前展示的智能体
+let panelId = null;          // 安装/卸载面板当前展示的智能体
 let usageId = null;          // "怎么用"弹窗当前展示的智能体
+let confirmId = null;        // 卸载确认弹窗当前针对的智能体
 let diagText = '';
-const live = {};             // id -> 安装过程的界面状态（步骤/阶段/用时），面板可以随时切回来看进度
+const live = {};             // id -> 安装/卸载过程的界面状态（步骤/阶段/用时），面板可以随时切回来看进度
 let elapsedTimer = null;
 
-const newLive = () => ({ steps: [], phase: 'installing', startedAt: Date.now(), activity: '', download: '', notice: '', error: null, version: null, cancelling: false });
+const newLive = (mode = 'install') => ({ mode, steps: [], phase: 'installing', startedAt: Date.now(), activity: '', download: '', notice: '', error: null, version: null, cancelling: false });
 const byId = (id) => agents.find((a) => a.id === id);
 
 // ---------- 卡片 ----------
@@ -25,9 +26,15 @@ function actionsHTML(a) {
               <button class="btn big" data-act="diag" data-id="${id}">装不上？体检</button>`;
     case 'installing':
       return `<button class="btn primary big" data-act="progress" data-id="${id}"><span class="spinner"></span> 正在安装 · 点此看进度</button>`;
-    case 'ready':
+    case 'uninstalling':
+      return `<button class="btn primary big" data-act="progress" data-id="${id}"><span class="spinner"></span> 正在卸载 · 点此看进度</button>`;
+    case 'ready': {
+      const upd = a.update && a.update.latest
+        ? `<button class="btn upgrade big" data-act="upgrade" data-id="${id}">⬆️ 升级到 ${esc(a.update.latest)}</button>` : '';
       return `<button class="btn primary big" data-act="launch" data-id="${id}">▶ 打开使用</button>
-              ${a.loginCommand ? `<button class="btn big" data-act="login" data-id="${id}">${a.login === 'no' ? '去登录' : '重新登录'}</button>` : ''}`;
+              ${a.loginCommand ? `<button class="btn big" data-act="login" data-id="${id}">${a.login === 'no' ? '去登录' : '重新登录'}</button>` : ''}
+              ${upd}`;
+    }
     default:
       return `<button class="btn big" disabled>检测中…</button>`;
   }
@@ -36,7 +43,11 @@ function actionsHTML(a) {
 function linksHTML(a) {
   const id = esc(a.id);
   const links = [`<a href="#" data-act="usage" data-id="${id}">怎么用</a>`];
-  if (a.status === 'ready') links.push(`<a href="#" data-act="reinstall" data-id="${id}" title="已装的话会更新到最新版">更新 / 重装</a>`);
+  if (a.status === 'ready') {
+    // 有新版时卡片上已经有"升级到 x.y.z"按钮，这里就不重复放"更新"了
+    if (!(a.update && a.update.latest)) links.push(`<a href="#" data-act="reinstall" data-id="${id}" title="重装一遍，顺便更新到最新版">更新 / 重装</a>`);
+    if (a.canUninstall) links.push(`<a href="#" data-act="uninstall" data-id="${id}">卸载</a>`);
+  }
   if (a.status === 'failed') links.push(`<a href="#" data-act="log" data-id="${id}">查看日志</a>`);
   if (a.homepage) links.push(`<a href="#" data-act="home" data-id="${id}">官网</a>`);
   return links.join('<span class="dot">·</span>');
@@ -80,9 +91,9 @@ function renderChips() {
 // ---------- 安装面板 ----------
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 
-function openPanel(a) {
+function openPanel(a, title) {
   panelId = a.id;
-  $('#panel-title').textContent = `安装 ${a.name}`;
+  $('#panel-title').textContent = title || `安装 ${a.name}`;
   show('#panel-backdrop', true);
   renderPanel();
 }
@@ -117,6 +128,7 @@ function renderPanel() {
     return `<li class="${s.state}">${mark} ${esc(s.label)}</li>`;
   }).join('');
   const installing = l.phase === 'installing';
+  const isUn = l.mode === 'uninstall';
   show('#panel-activity', installing && !!l.activity);
   $('#panel-activity').textContent = l.activity || '';
   show('#panel-download', installing && !!l.download);
@@ -126,32 +138,42 @@ function renderPanel() {
   $('#panel-notice').textContent = l.notice || '';
   show('#panel-live-actions', installing);
   $('#panel-abort').disabled = l.cancelling;
-  $('#panel-abort').textContent = l.cancelling ? '正在取消…' : '取消安装';
+  $('#panel-abort').textContent = l.cancelling ? '正在取消…' : (isUn ? '取消卸载' : '取消安装');
   $('#panel-retry').style.display = l.error && l.error.canRetry === false ? 'none' : '';
   show('#panel-diag', !!(l.error && !l.error.cancelled));
 
   show('#panel-error', l.phase === 'error' || l.phase === 'cancelled');
   if (l.phase === 'error') {
-    $('#panel-error-title').textContent = l.error ? l.error.title : '安装失败';
+    $('#panel-error-title').textContent = l.error ? l.error.title : (isUn ? '卸载失败' : '安装失败');
     $('#panel-error-detail').textContent = l.error ? l.error.detail : '';
     $('#panel-retry').textContent = '重试';
   } else if (l.phase === 'cancelled') {
-    $('#panel-error-title').textContent = '已取消安装';
-    $('#panel-error-detail').textContent = '没有装完。想装的时候点"重新安装"。';
-    $('#panel-retry').textContent = '重新安装';
+    $('#panel-error-title').textContent = isUn ? '已取消卸载' : '已取消安装';
+    $('#panel-error-detail').textContent = isUn ? '没有卸完。想继续的时候点"重试"。' : '没有装完。想装的时候点"重新安装"。';
+    $('#panel-retry').textContent = isUn ? '重试卸载' : '重新安装';
     $('#panel-retry').style.display = '';
   }
 
   const ok = l.phase === 'success';
   show('#panel-success', ok);
   if (ok) {
-    $('#panel-success-version').textContent = l.version ? `版本：${l.version}` : '';
-    const steps = (a.usage || []).map((s) => `<li>${esc(s)}</li>`).join('');
-    let hint = '';
-    if (a.login === 'no') hint = '<p class="hint warn">检测到你还没登录：第一次打开会提示登录，按提示做就行。</p>';
-    else if (!a.hasLoginCheck && a.loginCommand) hint = '<p class="hint">第一次打开一般会提示登录，按提示做就行。</p>';
-    $('#panel-success-usage').innerHTML = `<div class="guide-title">接下来怎么用</div><ol class="usage">${steps}</ol>${hint}`;
-    show('#panel-login', !!a.loginCommand);
+    if (isUn) {
+      $('#panel-success-title').textContent = '🗑️ 已卸载';
+      $('#panel-success-version').textContent = '';
+      $('#panel-success-usage').innerHTML = `<div class="guide-title">接下来</div><p class="hint">「${esc(a.name)}」已经从电脑里移除。以后想用，回到卡片点"立即安装"就行。</p>`;
+      show('#panel-launch', false);
+      show('#panel-login', false);
+    } else {
+      $('#panel-success-title').textContent = '🎉 装好啦！';
+      $('#panel-success-version').textContent = l.version ? `版本：${l.version}` : '';
+      const steps = (a.usage || []).map((s) => `<li>${esc(s)}</li>`).join('');
+      let hint = '';
+      if (a.login === 'no') hint = '<p class="hint warn">检测到你还没登录：第一次打开会提示登录，按提示做就行。</p>';
+      else if (!a.hasLoginCheck && a.loginCommand) hint = '<p class="hint">第一次打开一般会提示登录，按提示做就行。</p>';
+      $('#panel-success-usage').innerHTML = `<div class="guide-title">接下来怎么用</div><ol class="usage">${steps}</ol>${hint}`;
+      show('#panel-launch', true);
+      show('#panel-login', !!a.loginCommand);
+    }
   }
   if (installing) startElapsed(); else stopElapsed();
 }
@@ -182,7 +204,7 @@ function onProgress(ev) {
       l.notice = ev.message;
       break;
     case 'verify':
-      l.steps[l.steps.length] = { label: '验证安装', state: 'doing' };
+      l.steps[l.steps.length] = { label: ev.label || '验证安装', state: 'doing' };
       break;
     case 'install-success':
       if (l.steps.length) l.steps[l.steps.length - 1].state = 'done';
@@ -196,6 +218,21 @@ function onProgress(ev) {
       l.cancelling = false;
       break;
     case 'install-cancelled':
+      l.phase = 'cancelled';
+      l.cancelling = false;
+      break;
+    case 'uninstall-success':
+      if (l.steps.length) l.steps[l.steps.length - 1].state = 'done';
+      l.phase = 'success';
+      l.version = null;
+      l.cancelling = false;
+      break;
+    case 'uninstall-failed':
+      l.phase = 'error';
+      l.error = ev.error || null;
+      l.cancelling = false;
+      break;
+    case 'uninstall-cancelled':
       l.phase = 'cancelled';
       l.cancelling = false;
       break;
@@ -217,6 +254,18 @@ function openUsage(a) {
     ${a.loginGuide ? `<p class="hint">登录：${esc(a.loginGuide)}</p>` : ''}`;
   show('#usage-login', !!a.loginCommand);
   show('#usage-backdrop', true);
+}
+
+// ---------- 卸载确认 ----------
+function openConfirm(a) {
+  confirmId = a.id;
+  $('#confirm-title').textContent = `卸载 ${a.name}？`;
+  $('#confirm-text').textContent = `卸载后「${a.name}」会从电脑里移除，命令不能再用了。以后想用，随时可以重新安装。`;
+  show('#confirm-backdrop', true);
+}
+function closeConfirm() {
+  confirmId = null;
+  show('#confirm-backdrop', false);
 }
 
 // ---------- 电脑体检 ----------
@@ -254,8 +303,21 @@ document.addEventListener('click', (e) => {
     case 'install':
     case 'reinstall':
       e.preventDefault();
-      if (a) { live[id] = newLive(); openPanel(a); }
+      if (!a) break;
+      live[id] = newLive('install');
+      openPanel(a, a.status === 'ready' ? `重新安装 ${a.name}` : `安装 ${a.name}`);
       window.butler.installAgent(id);
+      break;
+    case 'upgrade':
+      e.preventDefault();
+      if (!a) break;
+      live[id] = newLive('install');
+      openPanel(a, `升级 ${a.name}`);
+      window.butler.installAgent(id);
+      break;
+    case 'uninstall':
+      e.preventDefault();
+      if (a && a.canUninstall) openConfirm(a);
       break;
     case 'progress':
       if (a && live[id]) openPanel(a);
@@ -295,9 +357,24 @@ $('#panel-retry').addEventListener('click', () => {
   if (!panelId) return;
   const a = byId(panelId);
   const id = panelId;
-  if (a) { live[id] = newLive(); openPanel(a); }
-  window.butler.installAgent(id);
+  if (!a) return;
+  const mode = live[id] && live[id].mode === 'uninstall' ? 'uninstall' : 'install';
+  live[id] = newLive(mode);
+  openPanel(a, mode === 'uninstall' ? `卸载 ${a.name}` : `安装 ${a.name}`);
+  if (mode === 'uninstall') window.butler.uninstallAgent(id);
+  else window.butler.installAgent(id);
 });
+$('#confirm-ok').addEventListener('click', () => {
+  const id = confirmId;
+  closeConfirm();
+  const a = id && byId(id);
+  if (!a) return;
+  live[id] = newLive('uninstall');
+  openPanel(a, `卸载 ${a.name}`);
+  window.butler.uninstallAgent(id);
+});
+$('#confirm-cancel').addEventListener('click', closeConfirm);
+$('#confirm-x').addEventListener('click', closeConfirm);
 $('#panel-log').addEventListener('click', () => panelId && window.butler.openLog(panelId));
 $('#panel-log-live').addEventListener('click', () => panelId && window.butler.openLog(panelId));
 $('#panel-diag').addEventListener('click', openDiag);
@@ -340,6 +417,7 @@ $('#banner-close').addEventListener('click', () => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (!$('#confirm-backdrop').classList.contains('hidden')) return closeConfirm();
   if (!$('#diag-backdrop').classList.contains('hidden')) return show('#diag-backdrop', false);
   if (!$('#usage-backdrop').classList.contains('hidden')) return show('#usage-backdrop', false);
   if (!$('#panel-backdrop').classList.contains('hidden')) closePanel();

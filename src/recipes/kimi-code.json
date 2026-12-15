@@ -60,5 +60,24 @@
   "extraPath": {
     "win": ["~/.kimi-code/bin"],
     "mac": ["~/.kimi-code/bin"]
+  },
+  "latestUrl": "https://code.kimi.com/kimi-code/latest",
+  "uninstall": {
+    "win": [
+      { "kind": "remove-dir", "label": "删除 Kimi Code 安装目录", "paths": ["~/.kimi-code"] },
+      {
+        "kind": "script-run",
+        "label": "从用户 PATH 里移除 Kimi Code",
+        "command": "$d = Join-Path (Join-Path $env:USERPROFILE '.kimi-code') 'bin'; $p = [Environment]::GetEnvironmentVariable('Path','User'); if ($p) { $n = (($p -split ';') | Where-Object { $_ -and $_.TrimEnd('\\') -ne $d.TrimEnd('\\') }) -join ';'; [Environment]::SetEnvironmentVariable('Path', $n, 'User') }"
+      }
+    ],
+    "mac": [
+      { "kind": "remove-dir", "label": "删除 Kimi Code 安装目录", "paths": ["~/.kimi-code"] },
+      {
+        "kind": "script-run",
+        "label": "清理 shell 配置里的 PATH",
+        "command": "sed -i '' '/kimi-code/d' $HOME/.zshrc $HOME/.bashrc $HOME/.bash_profile $HOME/.profile $HOME/.config/fish/config.fish 2>/dev/null; true"
+      }
+    ]
   }
 }

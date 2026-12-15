@@ -21,13 +21,17 @@ scripts/            打包与 CI 脚本
 docs/superpowers/   设计文档与实现计划
 ```
 
-## 配方开发规范（v2，2026-12-15 起）
+## 配方开发规范（v2，2026-12-15 起；v0.3.0 补升级/卸载）
 - 新增智能体**只加 recipes/*.json，不改引擎代码**；引擎不支持的步骤类型才动引擎
-- 步骤类型只有 5 种白名单：`npm-global` / `download-install` / `script-run` / `command` / `require`（前置检查，缺东西时把"缺什么、怎么补"告诉用户）
+- 步骤类型白名单：
+  - 安装/卸载共用：`npm-global` / `download-install` / `script-run` / `command` / `require`（前置检查，缺东西时把"缺什么、怎么补"告诉用户）
+  - 只有卸载用：`npm-uninstall`（`npm uninstall -g <包>`）/ `remove-dir`（只能删 `~/xxx` 主目录下的子目录，校验层+执行层双保险）
 - 配方必须含：`id/name/tagline/difficulty/region/account/usage.steps/deps/install(按平台)/verify`
   - `region`：`cn` 国内直连 / `global` 需要国际网络 / `any` 看接的模型；`global` 的必须配 `notice` 提醒
   - `account`、`usage.steps`：给小白看的，不写清楚启动就会报错（校验器强制）
   - `free`：有把握才标（`true` / `'limited'` / `false`），没把握就不写，**不许猜**
+- 卸载：不写 `uninstall` 时自动对每个 `npm-global` 步骤做 `npm uninstall -g`；脚本安装的（如 Kimi Code）必须在配方里显式写 `uninstall.win/mac`（删安装目录 + 清理 PATH/shell 配置），否则界面不显示卸载入口
+- 升级检测：npm 安装的自动查注册表 `/latest`；脚本安装的配 `latestUrl`（https，返回纯文本版本号）；查不到不提示
 - Node 版本用 `deps` 精确表达：`{type:'node', minVersion:22}`、`{type:'node', min:'24.16.0', maxMajor:24}`、`{anyOf:[...]}`，以注册表的 `engines` 字段和官方 README 为准
 - 包名、版本、命令名**不许凭印象写**：先查注册表（`https://registry.npmmirror.com/<包名>/latest`），再隔离安装跑一遍
 - `verify` 命令必须真实可跑；`--version` 退出码不是 0 的工具（如 iFlow）配 `verify.outputPattern`
@@ -47,4 +51,5 @@ docs/superpowers/   设计文档与实现计划
 - engine/ 改动必须过 `npm test`
 - 新配方必须实测：`npm install --prefix <临时目录>` 隔离安装，用临时 HOME 跑 `--version` / `--help`，确认命令名、退出码、登录子命令（**装全局依赖是红线，不自己做**）；真正的全局安装由用户在界面上点一次来验收
 - UI 改动必须在打包版上走一遍完整流程（用 `--remote-debugging-port` + CDP 脚本驱动，脚本用完就删）
-- 收录/淘汰了哪些智能体、为什么：`docs/superpowers/specs/2026-12-15-gap-analysis.md`
+- 测试升级/卸载时**不许卸载或覆盖用户机器上已装的智能体**（先问用户）；卸载用单测 + 隔离 prefix 的真实 npm 命令验证；确认弹窗只测取消/关闭路径
+- 收录/淘汰了哪些智能体、为什么：`docs/superpowers/specs/2026-12-15-gap-analysis.md`；升级/卸载设计：`docs/superpowers/specs/2026-12-15-v0.3-upgrade-uninstall.md`

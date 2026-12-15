@@ -1,14 +1,16 @@
 // 安装步骤执行器（引擎核心）。
 // ctx 全部可注入（run/download/fetchText/sha256/detector/emit/log/signal），生产用默认实现，测试用 mock。
-// 步骤白名单只有 5 种：npm-global / download-install / script-run / command / require。
+// 步骤白名单：npm-global / download-install / script-run / command / require（安装、卸载共用）
+// 以及只有卸载才用的 npm-uninstall / remove-dir。
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const { runCommand } = require('./runner');
+const { runCommand, expandHome } = require('./runner');
 const errors = require('./errors');
 const nodeInstaller = require('./node-installer');
 const { npmSupportsAllowScripts } = require('./nodeversion');
+const { uninstallStepsFor } = require('./recipes');
 const net = require('./net');
 
 const OFFICIAL_REGISTRY = 'https://registry.npmjs.org';
@@ -20,13 +22,13 @@ class InstallError extends Error {
   constructor(info, step) { super(info.detail || info.title); this.info = info; this.step = step; }
 }
 
-function cancelledInfo() {
-  return { title: '你取消了安装', detail: '安装已经停下，没有装完。想继续就点"重试"，会从头再装一遍。', canRetry: true, cancelled: true };
+function cancelledInfo(action = '安装') {
+  return { title: `你取消了${action}`, detail: `${action}已经停下，没有完成。想继续就点"重试"，会从头再来一遍。`, canRetry: true, cancelled: true };
 }
 
 // 每条命令跑完都查一次：用户点了取消就不能再往下走
 function ensureNotAborted(ctx, step, r) {
-  if ((r && r.aborted) || (ctx.signal && ctx.signal.aborted)) throw new InstallError(cancelledInfo(), step);
+  if ((r && r.aborted) || (ctx.signal && ctx.signal.aborted)) throw new InstallError(cancelledInfo(ctx._action || '安装'), step);
 }
 
 async function sha256File(file) {
@@ -198,12 +200,41 @@ async function runDownloadInstall(step, ctx, run) {
   try { fs.unlinkSync(dest); } catch { /* 文件被占用或测试里没真下载，都无所谓 */ }
 }
 
+async function runNpmUninstall(step, ctx, run, log) {
+  const r = await run('npm', ['uninstall', '-g', step.package], { timeoutMs: 300000, onOutput: makeActivity(ctx), extraDirs: ctx.extraDirs, signal: ctx.signal });
+  ensureNotAborted(ctx, step, r);
+  if (r.timedOut) throw new InstallError({ title: '卸载太慢，超时了', detail: '电脑有点卡或者 npm 没响应。点"重试"再卸一次。', canRetry: true }, step);
+  if (r.code !== 0) throw new InstallError(errors.translate({ code: r.code, stderr: r.stderr, stdout: r.stdout, kind: 'npm', platform: ctx.platform }), step);
+  log(`已卸载 npm 包 ${step.package}`);
+}
+
+// 删除主目录下的某个子目录（如 Kimi Code 的 ~/.kimi-code）
+async function runRemoveDir(step, ctx, log) {
+  const home = ctx.home || os.homedir();
+  const base = path.resolve(home);
+  for (const p of step.paths) {
+    const target = path.resolve(expandHome(p, home));
+    const rel = path.relative(base, target);
+    // 双保险：配置校验已限制为 ~/xxx，这里再拦一次，绝不删主目录本身或主目录以外的东西
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+      throw new InstallError({ title: '内部错误', detail: `拒绝删除主目录以外的路径：${p}`, canRetry: false }, step);
+    }
+    if (fs.existsSync(target)) {
+      try { fs.rmSync(target, { recursive: true, force: true }); }
+      catch (e) { throw new InstallError(errors.translate({ code: null, stderr: `${(e && e.code) || ''} ${(e && e.message) || e}`, platform: ctx.platform }), step); }
+      log(`已删除 ${p}`);
+    }
+  }
+}
+
 async function runStep(step, ctx) {
   const run = ctx.run || runCommand;
   const log = ctx.log || (() => {});
-  if (ctx.signal && ctx.signal.aborted) throw new InstallError(cancelledInfo(), step);
+  if (ctx.signal && ctx.signal.aborted) throw new InstallError(cancelledInfo(ctx._action || '安装'), step);
 
   if (step.kind === 'npm-global') return runNpmGlobal(step, ctx, run, log);
+  if (step.kind === 'npm-uninstall') return runNpmUninstall(step, ctx, run, log);
+  if (step.kind === 'remove-dir') return runRemoveDir(step, ctx, log);
   if (step.kind === 'script-run') return runScript(step, ctx, run);
   if (step.kind === 'download-install') return runDownloadInstall(step, ctx, run);
 
@@ -291,4 +322,51 @@ async function runInstall(recipe, ctx = {}) {
   return { ok: true, version };
 }
 
-module.exports = { runInstall, runStep, InstallError, cancelledInfo, NPMMIRROR, OFFICIAL_REGISTRY, sha256File };
+// 卸载：先确认确实装了 → 逐步执行卸载步骤 → 卸完必须确认程序真的起不来了，否则不算成功
+async function runUninstall(recipe, ctx = {}) {
+  const {
+    platform = process.platform, emit = () => {}, log = () => {},
+    detector = require('./detector'), run = runCommand,
+  } = ctx;
+  ctx.platform = platform;
+  ctx._action = '卸载';
+  if (ctx.signal && ctx.signal.aborted) throw new InstallError(cancelledInfo('卸载'), null);
+
+  const steps = uninstallStepsFor(recipe, platform);
+  if (!steps || !steps.length) {
+    throw new InstallError({ title: '这个智能体没有自动卸载方法', detail: '请到它的官网查看手动卸载说明。', canRetry: false }, null);
+  }
+  const before = await detector.detectAgent(recipe, { run, platform, extraDirs: ctx.extraDirs });
+  if (!before.installed) {
+    throw new InstallError({ title: `${recipe.name} 现在没有安装`, detail: '不用卸载，直接点"立即安装"就行。', canRetry: false }, null);
+  }
+
+  const total = steps.length;
+  for (let i = 0; i < total; i++) {
+    const s = steps[i];
+    const label = s.label || s.kind;
+    emit({ type: 'step-start', index: i, total, label });
+    try {
+      await runStep(s, ctx);
+      emit({ type: 'step-done', index: i, total, label });
+    } catch (e) {
+      const info = e instanceof InstallError ? e.info : errors.translate({ code: null, stderr: String(e && e.message || e), platform });
+      log(`!!! 卸载步骤失败：${info.title}`);
+      emit({ type: 'step-failed', index: i, total, label, error: info });
+      throw new InstallError(info, s);
+    }
+  }
+
+  emit({ type: 'verify', label: '检查是否卸载干净' });
+  const after = await detector.detectAgent(recipe, { run, platform, extraDirs: ctx.extraDirs });
+  if (after.installed) {
+    const info = { title: '还没卸载干净', detail: '卸载命令跑完了，但程序还能启动。先把正在运行的智能体关掉，再点"重试"；还不行就重启电脑再试。', canRetry: true };
+    log('卸载后程序仍然能启动');
+    emit({ type: 'step-failed', index: total, total, label: '检查是否卸载干净', error: info });
+    throw new InstallError(info, { kind: 'verify' });
+  }
+  emit({ type: 'uninstall-success' });
+  return { ok: true };
+}
+
+module.exports = { runInstall, runUninstall, runStep, InstallError, cancelledInfo, NPMMIRROR, OFFICIAL_REGISTRY, sha256File };

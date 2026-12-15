@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { parseVersion, cmp, nodeSatisfied, pickLts, npmSupportsAllowScripts } = require('../src/main/engine/nodeversion');
+const { parseVersion, cmp, isNewer, nodeSatisfied, pickLts, npmSupportsAllowScripts } = require('../src/main/engine/nodeversion');
 
 test('parseVersion 解析各种输出格式', () => {
   assert.deepEqual(parseVersion('v22.14.0'), { major: 22, minor: 14, patch: 0, raw: 'v22.14.0' });
@@ -59,6 +59,19 @@ test('pickLts 没有 LTS 时返回 null 而不是乱选', () => {
   assert.equal(pickLts([{ version: 'v27.0.0', lts: false }]), null);
   assert.equal(pickLts([]), null);
   assert.equal(pickLts(null), null);
+});
+
+test('isNewer：已装版本比最新版旧才算有更新', () => {
+  assert.equal(isNewer('2.1.328 (Claude Code)', '2.1.347'), true);
+  assert.equal(isNewer('0.70.0', '0.73.0'), true);
+  assert.equal(isNewer('OpenClaw 2026.7.1-2 (0790d9f)', '2026.12.12'), true);
+  assert.equal(isNewer('2.1.347', '2.1.347'), false);
+  assert.equal(isNewer('2.2.0', '2.1.347'), false);
+  assert.equal(isNewer('0.5.19\n', '0.5.19'), false);
+  // 解析不出版本号（输出被截断、乱码）时宁可不提示更新
+  assert.equal(isNewer('not recognized', '1.0.0'), false);
+  assert.equal(isNewer('1.0.0', ''), false);
+  assert.equal(isNewer(null, '1.0.0'), false);
 });
 
 test('npmSupportsAllowScripts：11.16 起支持', () => {

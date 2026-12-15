@@ -64,7 +64,7 @@
         </div>
       </div>
       <div id="panel-success" class="okbox hidden">
-        <div class="big">🎉 装好啦！</div>
+        <div id="panel-success-title" class="big">🎉 装好啦！</div>
         <div id="panel-success-version" class="ver"></div>
         <div id="panel-success-usage" class="guide"></div>
         <div class="row">
@@ -103,6 +103,21 @@
       <div class="row">
         <button id="diag-run" class="btn primary">开始体检</button>
         <button id="diag-copy" class="btn">复制结果</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 卸载确认 -->
+  <div id="confirm-backdrop" class="backdrop hidden">
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="panel-head">
+        <span id="confirm-title">卸载</span>
+        <button id="confirm-x" class="iconbtn" aria-label="关闭">✕</button>
+      </div>
+      <p id="confirm-text" class="confirm-text"></p>
+      <div class="row">
+        <button id="confirm-ok" class="btn danger">确认卸载</button>
+        <button id="confirm-cancel" class="btn">取消</button>
       </div>
     </div>
   </div>

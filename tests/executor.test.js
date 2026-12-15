@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { runInstall, runStep, InstallError, NPMMIRROR, OFFICIAL_REGISTRY } = require('../src/main/engine/executor');
+const { runInstall, runUninstall, runStep, InstallError, NPMMIRROR, OFFICIAL_REGISTRY } = require('../src/main/engine/executor');
 
 const H = 'a'.repeat(64);
 const sums = (fileName) => `${H}  ${fileName}\n`;
@@ -400,4 +400,134 @@ test('实时动态：取最后一行有内容的输出，去掉颜色码', async
   const ctx = baseCtx({ onActivity: (s) => seen.push(s), run: async (c, a, o) => { o.onOutput('out', 'progress 10%\n\u001b[32madded 3 packages\u001b[0m\n\n'); return { code: 0, stdout: '', stderr: '' }; } });
   await runStep({ kind: 'command', command: 'npm i' }, ctx);
   assert.deepEqual(seen, ['added 3 packages']);
+});
+
+// ---------- 卸载 ----------
+
+const npmRecipe = {
+  id: 'demo', name: 'Demo',
+  install: { win: [{ kind: 'npm-global', package: 'demo-cli' }], mac: [] },
+  verify: { command: 'demo --version' },
+};
+
+function uninstallCtx({ results = [{ installed: true, version: '1.0.0' }, { installed: false, version: null }], run, extra = {} } = {}) {
+  const events = [];
+  const calls = [];
+  const seq = [...results];
+  const detector = { detectAgent: async () => seq.shift() || { installed: false, version: null } };
+  const ctx = {
+    platform: 'win32', emit: (e) => events.push(e), log: () => {}, detector, calls, extraDirs: [],
+    run: run || (async (c, a, o) => { calls.push({ c, a, o }); return { code: 0, stdout: 'removed 1 package', stderr: '' }; }),
+    ...extra,
+  };
+  return { ctx, events, calls };
+}
+
+test('npm-uninstall：执行 npm uninstall -g <包名> 并带取消信号', async () => {
+  const ac = new AbortController();
+  const ctx = baseCtx({ signal: ac.signal });
+  await runStep({ kind: 'npm-uninstall', package: '@scope/demo' }, ctx);
+  assert.equal(ctx.calls.length, 1);
+  assert.equal(ctx.calls[0].c, 'npm');
+  assert.deepEqual(ctx.calls[0].a, ['uninstall', '-g', '@scope/demo']);
+  assert.equal(ctx.calls[0].o.signal, ac.signal);
+  assert.equal(ctx.calls[0].o.timeoutMs, 300000);
+});
+
+test('npm-uninstall：失败要翻译成人话；超时有专门提示', async () => {
+  const ctxFail = baseCtx({ run: async () => ({ code: 1, stdout: '', stderr: 'npm error code EACCES' }) });
+  await assert.rejects(runStep({ kind: 'npm-uninstall', package: 'demo-cli' }, ctxFail), (e) => e.info.title === '权限不够或文件被占用');
+  const ctxSlow = baseCtx({ run: async () => ({ code: null, stdout: '', stderr: '', timedOut: true }) });
+  await assert.rejects(runStep({ kind: 'npm-uninstall', package: 'demo-cli' }, ctxSlow), (e) => e.info.title === '卸载太慢，超时了');
+});
+
+test('remove-dir：删除主目录下的子目录', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'butler-home-'));
+  try {
+    const dir = path.join(home, '.demo');
+    fs.mkdirSync(path.join(dir, 'bin'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'bin', 'demo.exe'), 'x');
+    const ctx = baseCtx({ home });
+    await runStep({ kind: 'remove-dir', paths: ['~/.demo'] }, ctx);
+    assert.equal(fs.existsSync(dir), false);
+    assert.equal(fs.existsSync(home), true, '主目录本身不能动');
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+test('remove-dir：想删主目录以外的东西直接拒绝（双保险）', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'butler-home-'));
+  const home = path.join(root, 'home');
+  const outside = path.join(root, 'outside');
+  fs.mkdirSync(home); fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside, 'keep.txt'), 'important');
+  try {
+    for (const bad of ['/etc', '~/..', '~/../outside', 'C:\\Windows']) {
+      const ctx = baseCtx({ home });
+      await assert.rejects(runStep({ kind: 'remove-dir', paths: [bad] }, ctx), (e) => e.info.title === '内部错误' && e.info.canRetry === false, bad);
+    }
+    assert.equal(fs.existsSync(path.join(outside, 'keep.txt')), true, '主目录外的文件不能被删');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('runUninstall：自动推导卸载步骤 → 卸完再验证 → 发 uninstall-success', async () => {
+  const { ctx, events, calls } = uninstallCtx();
+  const r = await runUninstall(npmRecipe, ctx);
+  assert.deepEqual(r, { ok: true });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].a, ['uninstall', '-g', 'demo-cli']);
+  assert.deepEqual(events.map((e) => e.type), ['step-start', 'step-done', 'verify', 'uninstall-success']);
+  assert.equal(events[0].label, '卸载 Demo');
+  assert.equal(events[2].label, '检查是否卸载干净');
+});
+
+test('runUninstall：本来就没装 → 告诉用户不用卸', async () => {
+  const { ctx, calls } = uninstallCtx({ results: [{ installed: false, version: null }] });
+  await assert.rejects(runUninstall(npmRecipe, ctx), (e) => e.info.title === 'Demo 现在没有安装' && e.info.canRetry === false);
+  assert.equal(calls.length, 0);
+});
+
+test('runUninstall：卸载命令跑完程序还能启动 → 报"还没卸载干净"', async () => {
+  const { ctx, events } = uninstallCtx({ results: [{ installed: true, version: '1.0.0' }, { installed: true, version: '1.0.0' }] });
+  await assert.rejects(runUninstall(npmRecipe, ctx), (e) => e.info.title === '还没卸载干净' && e.info.canRetry === true);
+  assert.equal(events.at(-1).type, 'step-failed');
+  assert.equal(events.at(-1).label, '检查是否卸载干净');
+});
+
+test('runUninstall：某一步失败 → 翻译成人话并发 step-failed', async () => {
+  const { ctx, events } = uninstallCtx({ run: async () => ({ code: 1, stdout: '', stderr: 'npm error code EACCES' }) });
+  await assert.rejects(runUninstall(npmRecipe, ctx), (e) => e instanceof InstallError && e.info.title === '权限不够或文件被占用');
+  assert.equal(events.at(-1).type, 'step-failed');
+  assert.equal(events.at(-1).index, 0);
+});
+
+test('runUninstall：点取消 → 报"你取消了卸载"', async () => {
+  const ac = new AbortController();
+  ac.abort();
+  const { ctx, calls } = uninstallCtx({ extra: { signal: ac.signal } });
+  await assert.rejects(runUninstall(npmRecipe, ctx), (e) => e.info.cancelled === true && e.info.title === '你取消了卸载');
+  assert.equal(calls.length, 0);
+});
+
+test('runUninstall：配方显式卸载步骤（先确认装了，再删目录，再验证）', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'butler-home-'));
+  try {
+    fs.mkdirSync(path.join(home, '.kimi-demo', 'bin'), { recursive: true });
+    const recipe = {
+      id: 'kimi-demo', name: 'Kimi Demo',
+      install: { win: [{ kind: 'script-run', command: 'x' }], mac: [] },
+      uninstall: { win: [{ kind: 'remove-dir', label: '删除安装目录', paths: ['~/.kimi-demo'] }], mac: [] },
+      verify: { command: 'kimi-demo --version' },
+    };
+    const { ctx, events, calls } = uninstallCtx({ extra: { home } });
+    await runUninstall(recipe, ctx);
+    assert.equal(calls.length, 0, '不应该调用 npm');
+    assert.equal(fs.existsSync(path.join(home, '.kimi-demo')), false);
+    assert.deepEqual(events.map((e) => e.type), ['step-start', 'step-done', 'verify', 'uninstall-success']);
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+test('runUninstall：没有卸载方法的配方（脚本安装且没写 uninstall）明确报错', async () => {
+  const recipe = { id: 'x', name: 'X', install: { win: [{ kind: 'script-run', command: 'x' }], mac: [] }, verify: { command: 'x --version' } };
+  const { ctx } = uninstallCtx();
+  await assert.rejects(runUninstall(recipe, ctx), (e) => /没有自动卸载方法/.test(e.info.title) && e.info.canRetry === false);
 });

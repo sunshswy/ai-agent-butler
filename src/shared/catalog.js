@@ -58,6 +58,7 @@
     switch (a.status) {
       case 'not_installed': return { text: '未安装', cls: 'st-none' };
       case 'installing': return { text: '安装中…', cls: 'st-doing' };
+      case 'uninstalling': return { text: '卸载中…', cls: 'st-doing' };
       case 'failed': return { text: '安装失败', cls: 'st-fail' };
       case 'ready':
         if (a.login === 'yes') return { text: '已安装 · 已登录 ✅', cls: 'st-ok' };

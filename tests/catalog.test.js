@@ -63,6 +63,8 @@ test('状态文案：区分已登录 / 未登录 / 未知', () => {
   assert.equal(C.statusLabel(agent({ status: 'ready', login: 'yes' })).text, '已安装 · 已登录 ✅');
   assert.equal(C.statusLabel(agent({ status: 'ready', login: 'no' })).text, '已安装 · 还没登录');
   assert.equal(C.statusLabel(agent({ status: 'ready', login: 'unknown' })).text, '已安装 ✅');
+  assert.equal(C.statusLabel(agent({ status: 'installing' })).text, '安装中…');
+  assert.equal(C.statusLabel(agent({ status: 'uninstalling' })).text, '卸载中…');
   assert.equal(C.statusLabel(agent({ status: 'failed' })).text, '安装失败');
   assert.equal(C.statusLabel(agent({ status: 'nope' })).text, '检测中…');
 });

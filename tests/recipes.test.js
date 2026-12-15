@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { validateRecipe, loadRecipes, extraDirsFor, launchCommand } = require('../src/main/engine/recipes');
+const { validateRecipe, loadRecipes, extraDirsFor, launchCommand, uninstallStepsFor, latestSourceFor } = require('../src/main/engine/recipes');
 
 const RECIPE_DIR = path.join(__dirname, '..', 'src', 'recipes');
 const EXPECTED_IDS = [
@@ -125,12 +125,29 @@ test('真实配方：收录清单和小白必填字段', () => {
   }
 });
 
-test('真实配方：命令里不能有双引号（Windows cmd 包装的已知限制）', () => {
+test('真实配方：命令里不能有双引号（Windows cmd 包装的已知限制），安装和卸载步骤都算', () => {
   for (const r of loadRecipes(RECIPE_DIR)) {
+    const unSteps = [...(uninstallStepsFor(r, 'win32') || []), ...(uninstallStepsFor(r, 'darwin') || [])];
     const cmds = [r.verify.command, r.launch, r.loginCheck && r.loginCheck.command, r.postInstall && r.postInstall.command,
-      ...[...r.install.win, ...r.install.mac].map((s) => s.command || '')].filter(Boolean);
+      ...[...r.install.win, ...r.install.mac, ...unSteps].map((s) => s.command || '')].filter(Boolean);
     for (const c of cmds) assert.ok(!/"/.test(c), `${r.id}: ${c}`);
   }
+});
+
+test('真实配方：每个智能体都能卸载；除脚本安装的 Kimi 外最新版都从 npm 注册表查', () => {
+  const all = loadRecipes(RECIPE_DIR);
+  for (const r of all) {
+    assert.ok(uninstallStepsFor(r, 'win32').length && uninstallStepsFor(r, 'darwin').length, `${r.id} 缺卸载步骤`);
+  }
+  for (const r of all) {
+    const src = latestSourceFor(r, 'win32');
+    assert.ok(src, `${r.id} 查不到最新版来源`);
+    if (r.id === 'kimi-code') assert.deepEqual(src, { type: 'text', url: 'https://code.kimi.com/kimi-code/latest' });
+    else assert.equal(src.type, 'npm', r.id);
+  }
+  const kimi = all.find((r) => r.id === 'kimi-code');
+  assert.ok(uninstallStepsFor(kimi, 'win32').some((s) => s.kind === 'remove-dir' && s.paths.includes('~/.kimi-code')));
+  assert.ok(uninstallStepsFor(kimi, 'darwin').some((s) => s.kind === 'script-run' && /kimi-code/.test(s.command)));
 });
 
 test('真实配方：需要国际网络的要提醒新手；推荐位只放入门级', () => {
@@ -155,4 +172,55 @@ test('真实配方：排序值不重复，推荐位有且只有两个', () => {
   const all = loadRecipes(RECIPE_DIR);
   assert.equal(new Set(all.map((r) => r.order)).size, all.length);
   assert.equal(all.filter((r) => r.featured).length, 2);
+});
+
+// ---------- 卸载 / 最新版来源 ----------
+
+test('uninstallStepsFor：没写 uninstall 的 npm 配方自动推导成 npm uninstall -g', () => {
+  const r = JSON.parse(JSON.stringify(good)); // install: npm-global demo-cli
+  assert.deepEqual(uninstallStepsFor(r, 'win32'), [{ kind: 'npm-uninstall', package: 'demo-cli', label: '卸载 Demo' }]);
+  assert.deepEqual(uninstallStepsFor(r, 'darwin'), [{ kind: 'npm-uninstall', package: 'demo-cli', label: '卸载 Demo' }]);
+  // 脚本安装、又没显式写卸载的，就不知道该怎么卸 → null（界面不显示"卸载"）
+  const scriptOnly = JSON.parse(JSON.stringify(good));
+  scriptOnly.install.win = [{ kind: 'script-run', command: 'x' }];
+  assert.equal(uninstallStepsFor(scriptOnly, 'win32'), null);
+});
+
+test('uninstallStepsFor：配方显式写的卸载步骤优先', () => {
+  const r = JSON.parse(JSON.stringify(good));
+  r.uninstall = { win: [{ kind: 'remove-dir', paths: ['~/.demo'] }], mac: [{ kind: 'remove-dir', paths: ['~/.demo'] }] };
+  assert.deepEqual(uninstallStepsFor(r, 'win32'), [{ kind: 'remove-dir', paths: ['~/.demo'] }]);
+});
+
+test('卸载步骤校验：只允许白名单步骤，remove-dir 只能删主目录里的子目录', () => {
+  const un = (win) => errsOf(withPatch({ uninstall: { win, mac: win } }), /uninstall|remove-dir|npm-uninstall/);
+  assert.equal(un([{ kind: 'npm-uninstall', package: '@scope/pkg' }]).length, 0);
+  assert.equal(un([{ kind: 'npm-uninstall', package: 'pkg; rm -rf /' }]).length, 2);
+  assert.equal(un([{ kind: 'npm-uninstall' }]).length, 2);
+  assert.equal(un([{ kind: 'remove-dir', paths: ['~/.demo', '~/.demo-cache'] }]).length, 0);
+  assert.equal(un([{ kind: 'remove-dir', paths: ['/etc/passwd'] }]).length, 2, '绝对路径不行');
+  assert.equal(un([{ kind: 'remove-dir', paths: ['~'] }]).length, 2, '主目录本身不行');
+  assert.equal(un([{ kind: 'remove-dir', paths: ['~/'] }]).length, 2);
+  assert.equal(un([{ kind: 'remove-dir', paths: ['~/../other'] }]).length, 2, '带 .. 不行');
+  assert.equal(un([{ kind: 'remove-dir', paths: ['~/.demo/../other'] }]).length, 2);
+  assert.equal(un([{ kind: 'remove-dir', paths: ['~/.a//b'] }]).length, 2, '空路径段也不行（防止奇怪写法）');
+  assert.equal(un([{ kind: 'remove-dir', paths: [] }]).length, 2);
+  assert.equal(un([{ kind: 'download-install', url: 'https://a/b.msi', fileName: 'b.msi', installer: 'msi' }]).length, 0);
+  // 指定了 uninstall 就必须两个平台都有
+  assert.ok(errsOf(withPatch({ uninstall: { win: [{ kind: 'remove-dir', paths: ['~/.x'] }] } }), /uninstall\.mac/).length);
+});
+
+test('latestUrl 必须是 https', () => {
+  assert.equal(errsOf(withPatch({ latestUrl: 'https://example.com/latest' })).length, 0);
+  assert.ok(errsOf(withPatch({ latestUrl: 'http://example.com/latest' }), /latestUrl/).length);
+  assert.ok(errsOf(withPatch({ latestUrl: 'file:///etc/passwd' }), /latestUrl/).length);
+});
+
+test('latestSourceFor：有 latestUrl 用纯文本源，否则用 npm-global 的包名', () => {
+  assert.deepEqual(latestSourceFor(good, 'win32'), { type: 'npm', package: 'demo-cli' });
+  assert.deepEqual(latestSourceFor({ ...good, latestUrl: 'https://example.com/latest' }, 'win32'), { type: 'text', url: 'https://example.com/latest' });
+  const scriptOnly = JSON.parse(JSON.stringify(good));
+  scriptOnly.install.win = [{ kind: 'script-run', command: 'x' }];
+  assert.equal(latestSourceFor(scriptOnly, 'win32'), null);
+  assert.equal(latestSourceFor(null, 'win32'), null);
 });

@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('butler', {
   listAgents: () => ipcRenderer.invoke('agents:list'),
   installAgent: (id) => ipcRenderer.invoke('agents:install', id),
+  uninstallAgent: (id) => ipcRenderer.invoke('agents:uninstall', id),
   cancelInstall: () => ipcRenderer.invoke('agents:cancel'),
   launchAgent: (id) => ipcRenderer.invoke('agents:launch', id),
   loginAgent: (id) => ipcRenderer.invoke('agents:login', id),

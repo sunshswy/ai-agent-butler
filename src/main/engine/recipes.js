@@ -1,17 +1,56 @@
 // 配方加载与白名单校验。
-// 安全是硬约束：配方只能使用 4 种白名单步骤类型，URL 必须 https，
+// 安全是硬约束：配方只能使用白名单步骤类型，URL 必须 https，
 // npm 包名必须合法（防注入，因为 Windows 上要拼成 cmd 字符串执行）。
 // 给小白看的字段（account/region/usage）必填：每张卡片都要回答"要什么账号、国内能不能用、装完怎么用"。
+// 卸载也走白名单步骤（npm-uninstall / remove-dir / script-run / command），不允许配方删主目录以外的路径。
 const fs = require('fs');
 const path = require('path');
 
-const STEP_KINDS = ['npm-global', 'download-install', 'script-run', 'command', 'require'];
+const STEP_KINDS = ['npm-global', 'download-install', 'script-run', 'command', 'require', 'npm-uninstall', 'remove-dir'];
 const DIFFICULTIES = ['入门', '进阶'];
 const REGIONS = ['cn', 'global', 'any'];
 const NPM_NAME_RE = /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/i;
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
 const isHttps = (u) => typeof u === 'string' && u.startsWith('https://');
 const isCmd = (c) => typeof c === 'string' && c.trim().length > 0 && !/[\r\n]/.test(c);
+
+// 只允许删主目录里面的子目录（配方写 ~/xxx）：绝对路径、"~/" 本身、带 .. 的路径一律拒绝
+function safeHomePath(p) {
+  if (typeof p !== 'string' || !/^~[\\/]/.test(p)) return false;
+  const rest = p.slice(2);
+  if (!rest) return false;
+  return !rest.split(/[\\/]/).some((seg) => !seg || seg === '.' || seg === '..');
+}
+
+function validateSteps(steps, at, errs) {
+  steps.forEach((s, i) => {
+    const where = `${at}[${i}]`;
+    if (!STEP_KINDS.includes(s.kind)) errs.push(`${where}.kind 不合法: ${s.kind}`);
+    if ((s.kind === 'script-run' || s.kind === 'command') && !isCmd(s.command)) errs.push(`${where} 缺 command（单行命令）`);
+    if (s.kind === 'require') {
+      if (!isCmd(s.command)) errs.push(`${where} 缺 command（单行命令）`);
+      // 缺了必须告诉用户"缺什么、去哪装"，否则不如不做检查
+      if (!s.failTitle || !s.failDetail) errs.push(`${where} 的 require 步骤需要 failTitle 和 failDetail（告诉用户缺什么、怎么补）`);
+    }
+    if (s.kind === 'script-run') {
+      if (s.preflightUrl && !isHttps(s.preflightUrl)) errs.push(`${where}.preflightUrl 必须 https`);
+      if (s.elevate !== undefined && typeof s.elevate !== 'boolean') errs.push(`${where}.elevate 必须是布尔值`);
+    }
+    if (s.kind === 'npm-global' || s.kind === 'npm-uninstall') {
+      if (!s.package) errs.push(`${where} 缺 package`);
+      else if (!NPM_NAME_RE.test(s.package)) errs.push(`${where}.package 不是合法 npm 包名`);
+    }
+    if (s.kind === 'download-install') {
+      if (!(s.url && s.fileName)) errs.push(`${where} 缺 url/fileName`);
+      else if (!/^[A-Za-z0-9._-]+$/.test(s.fileName)) errs.push(`${where}.fileName 只能是纯文件名（防路径遍历）`);
+    }
+    if (s.kind === 'remove-dir') {
+      if (!(Array.isArray(s.paths) && s.paths.length)) errs.push(`${where} 缺 paths（要删的目录列表）`);
+      else if (!s.paths.every(safeHomePath)) errs.push(`${where}.paths 只允许写主目录下的子目录，如 ~/.kimi-code`);
+    }
+    for (const u of [s.url, s.checksumUrl]) if (u && !isHttps(u)) errs.push(`${where} 的 URL 必须 https`);
+  });
+}
 
 function validateRecipe(r) {
   const errs = [];
@@ -42,29 +81,13 @@ function validateRecipe(r) {
   for (const plat of ['win', 'mac']) {
     const steps = r.install && r.install[plat];
     if (!Array.isArray(steps) || !steps.length) { errs.push(`install.${plat} 缺步骤`); continue; }
-    steps.forEach((s, i) => {
-      const at = `install.${plat}[${i}]`;
-      if (!STEP_KINDS.includes(s.kind)) errs.push(`${at}.kind 不合法: ${s.kind}`);
-      if ((s.kind === 'script-run' || s.kind === 'command') && !isCmd(s.command)) errs.push(`${at} 缺 command（单行命令）`);
-      if (s.kind === 'require') {
-        if (!isCmd(s.command)) errs.push(`${at} 缺 command（单行命令）`);
-        // 缺了必须告诉用户"缺什么、去哪装"，否则不如不做检查
-        if (!s.failTitle || !s.failDetail) errs.push(`${at} 的 require 步骤需要 failTitle 和 failDetail（告诉用户缺什么、怎么补）`);
-      }
-      if (s.kind === 'script-run') {
-        if (s.preflightUrl && !isHttps(s.preflightUrl)) errs.push(`${at}.preflightUrl 必须 https`);
-        if (s.elevate !== undefined && typeof s.elevate !== 'boolean') errs.push(`${at}.elevate 必须是布尔值`);
-      }
-      if (s.kind === 'npm-global') {
-        if (!s.package) errs.push(`${at} 缺 package`);
-        else if (!NPM_NAME_RE.test(s.package)) errs.push(`${at}.package 不是合法 npm 包名`);
-      }
-      if (s.kind === 'download-install') {
-        if (!(s.url && s.fileName)) errs.push(`${at} 缺 url/fileName`);
-        else if (!/^[A-Za-z0-9._-]+$/.test(s.fileName)) errs.push(`${at}.fileName 只能是纯文件名（防路径遍历）`);
-      }
-      for (const u of [s.url, s.checksumUrl]) if (u && !isHttps(u)) errs.push(`${at} 的 URL 必须 https`);
-    });
+    validateSteps(steps, `install.${plat}`, errs);
+    // uninstall 可选：没写就默认对每个 npm-global 步骤做 npm uninstall -g
+    const un = r.uninstall && r.uninstall[plat];
+    if (r.uninstall !== undefined) {
+      if (!Array.isArray(un) || !un.length) errs.push(`uninstall.${plat} 缺步骤`);
+      else validateSteps(un, `uninstall.${plat}`, errs);
+    }
   }
   if (!(r.verify && isCmd(r.verify.command))) errs.push('缺少 verify.command');
   else if (r.verify.outputPattern) { try { new RegExp(r.verify.outputPattern); } catch { errs.push('verify.outputPattern 不是合法正则'); } }
@@ -72,6 +95,7 @@ function validateRecipe(r) {
   if (r.notice !== undefined && typeof r.notice !== 'string') errs.push('notice 必须是字符串（卡片上的一句话提醒）');
   if (r.loginCheck && !isCmd(r.loginCheck.command)) errs.push('loginCheck 缺 command');
   if (r.postInstall && !(isCmd(r.postInstall.command) && r.postInstall.guide)) errs.push('postInstall 需要 command 和 guide');
+  if (r.latestUrl !== undefined && !isHttps(r.latestUrl)) errs.push('latestUrl 必须 https');
   if (r.extraPath) {
     for (const plat of ['win', 'mac']) {
       const list = r.extraPath[plat];
@@ -110,4 +134,28 @@ function launchCommand(recipe) {
   return recipe.launch || String(recipe.verify.command).trim().split(/\s+/)[0];
 }
 
-module.exports = { validateRecipe, loadRecipes, extraDirsFor, launchCommand, STEP_KINDS, NPM_NAME_RE, REGIONS };
+// 卸载步骤：配方显式写了就用它；否则对每个 npm-global 步骤自动做 npm uninstall -g
+function uninstallStepsFor(recipe, platform) {
+  const key = platform === 'darwin' ? 'mac' : 'win';
+  if (!recipe) return null;
+  if (recipe.uninstall) return Array.isArray(recipe.uninstall[key]) ? recipe.uninstall[key] : null;
+  const steps = [];
+  for (const s of (recipe.install && recipe.install[key]) || []) {
+    if (s.kind === 'npm-global' && s.package) steps.push({ kind: 'npm-uninstall', package: s.package, label: `卸载 ${recipe.name}` });
+  }
+  return steps.length ? steps : null;
+}
+
+// 查最新版从哪来：配方写了 latestUrl 就取那个地址的纯文本版本号；否则用 npm-global 的包名查 npm 注册表
+function latestSourceFor(recipe, platform) {
+  if (!recipe) return null;
+  if (recipe.latestUrl) return { type: 'text', url: recipe.latestUrl };
+  const key = platform === 'darwin' ? 'mac' : 'win';
+  const step = ((recipe.install && recipe.install[key]) || []).find((s) => s.kind === 'npm-global' && s.package);
+  return step ? { type: 'npm', package: step.package } : null;
+}
+
+module.exports = {
+  validateRecipe, loadRecipes, extraDirsFor, launchCommand, uninstallStepsFor, latestSourceFor,
+  STEP_KINDS, NPM_NAME_RE, REGIONS,
+};
