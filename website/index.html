@@ -4,44 +4,77 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="AI智能体管家：给 AI 小白的一键安装器。点一下按钮，把 AI 编程智能体装到能用，还能一键升级、卸载。不内置任何安装包，全部直达官方下载页。">
+  <meta name="keywords" content="AI智能体管家,AI编程,智能体安装,Cursor下载,Trae下载,豆包电脑版,Claude Code,Gemini CLI,千问">
   <title>AI智能体管家 — 给 AI 小白的一键安装器</title>
   <style>
     :root { --brand: #4b6bfb; --brand-dark: #3b56d6; --ink: #1d2438; --muted: #667089; --ok: #0f7b4d; --radius: 16px; }
     * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
     body { margin: 0; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; color: var(--ink); background: #f6f8ff; line-height: 1.6; }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
-    header.hero { background: linear-gradient(160deg, #eef2ff, #f6f8ff); padding: 56px 0 44px; text-align: center; }
-    .hero h1 { font-size: 34px; margin: 0 0 10px; }
-    .hero p.sub { color: var(--muted); font-size: 16px; margin: 0 auto 26px; max-width: 640px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 18px; }
+    img { max-width: 100%; }
+
+    header.hero { background: linear-gradient(160deg, #e8eeff, #f6f8ff 70%); padding: 46px 0 38px; text-align: center; }
+    .hero h1 { font-size: clamp(26px, 6vw, 38px); margin: 0 0 10px; }
+    .hero .sub { color: var(--muted); font-size: 15.5px; margin: 0 auto 24px; max-width: 640px; }
     .btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-    .btn { display: inline-block; padding: 13px 26px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 15px; }
+    .btn { display: inline-block; padding: 13px 24px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 15px; }
     .btn.primary { background: var(--brand); color: #fff; }
     .btn.primary:hover { background: var(--brand-dark); }
     .btn.ghost { background: #fff; color: var(--ink); border: 1px solid #d5dcec; }
-    .note { color: var(--muted); font-size: 12.5px; margin-top: 12px; }
-    section { padding: 36px 0; }
-    h2 { font-size: 24px; margin: 0 0 16px; }
-    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
-    .feature { background: #fff; border-radius: var(--radius); padding: 18px; box-shadow: 0 2px 10px rgba(20,30,60,.06); }
+    .hero .note { color: var(--muted); font-size: 12.5px; margin-top: 14px; line-height: 1.7; }
+
+    section { padding: 34px 0; }
+    h2 { font-size: clamp(20px, 4.5vw, 24px); margin: 0 0 6px; }
+    .sec-sub { color: var(--muted); font-size: 13.5px; margin: 0 0 16px; }
+
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .feature { background: #fff; border-radius: var(--radius); padding: 16px; box-shadow: 0 2px 10px rgba(20,30,60,.06); }
     .feature b { display: block; margin-bottom: 6px; }
     .feature span { color: var(--muted); font-size: 13.5px; }
-    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 10px rgba(20,30,60,.06); font-size: 14px; }
-    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #eef1f7; }
-    th { background: #f4f6ff; font-size: 13px; color: var(--muted); }
-    tr:last-child td { border-bottom: 0; }
-    td a { color: var(--brand); text-decoration: none; }
-    td a:hover { text-decoration: underline; }
-    .tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+
+    /* 智能体/软件目录：卡片网格，手机单列、电脑多列 */
+    .dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .dir-card { background: #fff; border-radius: var(--radius); padding: 16px; box-shadow: 0 2px 10px rgba(20,30,60,.06); display: flex; flex-direction: column; }
+    .dir-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .dir-icon { font-size: 28px; line-height: 1; }
+    .d-name { font-size: 16px; font-weight: 700; }
+    .d-vendor { color: var(--muted); font-size: 12px; margin-left: auto; }
+    .d-tagline { color: #3b4560; font-size: 13.5px; margin: 0 0 10px; }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .tag { font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
     .t-cn { background: #eafaf0; color: #0f7b4d; }
     .t-global { background: #fff3df; color: #9a5b00; }
     .t-any { background: #eef1f7; color: #55607a; }
-    ol.steps { padding-left: 22px; }
-    ol.steps li { margin: 8px 0; }
+    .t-free { background: #e6f6f8; color: #0b7285; }
+    .t-pay { background: #fdeaea; color: #a33a3a; }
+    .d-account { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
+    .d-foot { margin-top: auto; display: flex; align-items: center; gap: 8px; }
+    .d-link { display: inline-block; padding: 8px 16px; border-radius: 10px; background: #eef2ff; color: var(--brand-dark); font-weight: 700; font-size: 13px; text-decoration: none; }
+    .d-link:hover { background: #e2e9ff; }
+    .d-note { color: var(--ok); font-size: 12.5px; font-weight: 600; }
+
+    /* 公众号板块：图片文字居中排版，手机上竖排 */
+    .qr-card { background: #fff; border-radius: var(--radius); box-shadow: 0 2px 10px rgba(20,30,60,.06); padding: 24px 20px; max-width: 560px; margin: 0 auto; text-align: center; }
+    .qr-card img { width: 148px; height: 148px; border-radius: 12px; border: 1px solid #e3e8f5; display: block; margin: 0 auto 14px; }
+    .qr-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .qr-lines { color: var(--muted); font-size: 13.5px; line-height: 1.9; }
+
+    ol.steps { padding-left: 22px; margin: 0; }
+    ol.steps li { margin: 9px 0; }
     .faq dt { font-weight: 700; margin-top: 14px; }
     .faq dd { margin: 4px 0 0; color: var(--muted); }
-    .disclaimer { background: #fff; border-radius: var(--radius); padding: 16px 18px; color: var(--muted); font-size: 13px; }
+
+    .disclaimer { background: #fff; border-radius: var(--radius); padding: 16px 18px; color: var(--muted); font-size: 12.5px; line-height: 1.8; }
     footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 26px 0 40px; }
-    @media (max-width: 640px) { table { font-size: 12.5px; } th, td { padding: 8px 8px; } }
+
+    @media (max-width: 640px) {
+      header.hero { padding: 36px 0 30px; }
+      .btns .btn { flex: 1 1 100%; max-width: 340px; margin: 0 auto; text-align: center; }
+      section { padding: 26px 0; }
+      .dir-grid { grid-template-columns: 1fr; }
+      .qr-card { padding: 20px 14px; }
+    }
   </style>
 </head>
 <body>
@@ -60,8 +93,9 @@
   <section>
     <div class="wrap">
       <h2>它能帮你做什么</h2>
+      <p class="sec-sub">安装、升级、卸载、体检，全部一键完成。</p>
       <div class="features">
-        <div class="feature"><b>🖱️ 一键安装</b><span>缺 Node.js 自动帮你装；走国内镜像，失败自动换官方源；中途弹授权窗口点"是"就行。</span></div>
+        <div class="feature"><b>🖱️ 一键安装</b><span>缺 Node.js 自动帮你装；走国内镜像，失败自动换官方源；中途弹窗点"是"就行。</span></div>
         <div class="feature"><b>⬆️ 一键升级</b><span>自动查每个已装智能体的最新版本，旧了卡片上直接出现"升级到 x.y.z"按钮。</span></div>
         <div class="feature"><b>🗑️ 一键卸载</b><span>确认后自动卸载，卸完还会再验证一次确实卸干净了。</span></div>
         <div class="feature"><b>🩺 电脑体检</b><span>装不上时自动检查网络、磁盘、Node，结果一键复制发给别人帮忙看。</span></div>
@@ -73,48 +107,62 @@
 
   <section>
     <div class="wrap">
-      <h2>支持的命令行智能体（14 个，管家一键装）</h2>
-      <table>
-        <tr><th>智能体</th><th>出品方</th><th>说明</th><th>网络</th><th>官方网站</th></tr>
-        <tr><td>Gemini CLI</td><td>Google</td><td>有免费额度，最适合入门</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://github.com/google-gemini/gemini-cli" target="_blank" rel="noopener">github.com/google-gemini/gemini-cli</a></td></tr>
-        <tr><td>Qwen Code</td><td>阿里通义</td><td>中文支持最好</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://github.com/QwenLM/qwen-code" target="_blank" rel="noopener">github.com/QwenLM/qwen-code</a></td></tr>
-        <tr><td>iFlow CLI</td><td>心流</td><td>装好登录就能用</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://github.com/iflow-ai/iflow-cli" target="_blank" rel="noopener">github.com/iflow-ai/iflow-cli</a></td></tr>
-        <tr><td>CodeBuddy Code</td><td>腾讯</td><td>中文友好</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://www.codebuddy.ai" target="_blank" rel="noopener">codebuddy.ai</a></td></tr>
-        <tr><td>Kimi Code</td><td>月之暗面</td><td>Windows 上需要先装 Git</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://www.kimi.com" target="_blank" rel="noopener">kimi.com</a></td></tr>
-        <tr><td>Qoder CLI 国内版</td><td>阿里</td><td>Qoder 的国内版</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://qoder.com" target="_blank" rel="noopener">qoder.com</a></td></tr>
-        <tr><td>Codex CLI</td><td>OpenAI</td><td>需 ChatGPT 订阅或 API Key</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://developers.openai.com/codex" target="_blank" rel="noopener">developers.openai.com/codex</a></td></tr>
-        <tr><td>Claude Code</td><td>Anthropic</td><td>需 Claude 订阅或 API Key</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://claude.com/product/claude-code" target="_blank" rel="noopener">claude.com/product/claude-code</a></td></tr>
-        <tr><td>GitHub Copilot CLI</td><td>GitHub</td><td>有免费档</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://github.com/github/copilot-cli" target="_blank" rel="noopener">github.com/github/copilot-cli</a></td></tr>
-        <tr><td>OpenCode</td><td>开源社区</td><td>自己选模型</td><td><span class="tag t-any">看接的模型</span></td><td><a href="https://opencode.ai" target="_blank" rel="noopener">opencode.ai</a></td></tr>
-        <tr><td>Cline CLI</td><td>Cline</td><td>VS Code 热门插件的命令行版</td><td><span class="tag t-any">看接的模型</span></td><td><a href="https://cline.bot" target="_blank" rel="noopener">cline.bot</a></td></tr>
-        <tr><td>Kilo Code CLI</td><td>Kilo Code</td><td>可以用 Kilo 额度或自己的 Key</td><td><span class="tag t-any">看接的模型</span></td><td><a href="https://kilo.ai" target="_blank" rel="noopener">kilo.ai</a></td></tr>
-        <tr><td>Auggie</td><td>Augment Code</td><td>擅长大型代码库</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://www.augmentcode.com" target="_blank" rel="noopener">augmentcode.com</a></td></tr>
-        <tr><td>OpenClaw</td><td>开源社区</td><td>个人 AI 助理，可接聊天软件</td><td><span class="tag t-any">看接的模型</span></td><td><a href="https://openclaw.ai" target="_blank" rel="noopener">openclaw.ai</a></td></tr>
-      </table>
+      <h2>命令行智能体（14 个，管家一键安装）</h2>
+      <p class="sec-sub">下载管家后，在软件里点「立即安装」即可；这里是它们的官方项目地址。</p>
+      <div class="dir-grid">
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">✨</span><span class="d-name">Gemini CLI</span><span class="d-vendor">Google</span></div><p class="d-tagline">有免费额度，最适合新手入门</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-free">有免费额度</span><span class="tag t-any">入门</span></div><p class="d-account">Google 账号登录</p><div class="d-foot"><a class="d-link" href="https://github.com/google-gemini/gemini-cli" target="_blank" rel="noopener">官方项目 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🔮</span><span class="d-name">Qwen Code</span><span class="d-vendor">阿里通义</span></div><p class="d-tagline">中文支持最好的国产智能体</p><div class="tags"><span class="tag t-cn">国内直连</span><span class="tag t-any">入门</span></div><p class="d-account">Qwen 账号（Plus/Pro）或 API Key</p><div class="d-foot"><a class="d-link" href="https://github.com/QwenLM/qwen-code" target="_blank" rel="noopener">官方项目 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🌊</span><span class="d-name">iFlow CLI</span><span class="d-vendor">心流</span></div><p class="d-tagline">装好登录就能用</p><div class="tags"><span class="tag t-cn">国内直连</span><span class="tag t-any">入门</span></div><p class="d-account">心流账号</p><div class="d-foot"><a class="d-link" href="https://github.com/iflow-ai/iflow-cli" target="_blank" rel="noopener">官方项目 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🤝</span><span class="d-name">CodeBuddy Code</span><span class="d-vendor">腾讯</span></div><p class="d-tagline">大厂出品，中文友好</p><div class="tags"><span class="tag t-cn">国内直连</span><span class="tag t-any">入门</span></div><p class="d-account">CodeBuddy 账号</p><div class="d-foot"><a class="d-link" href="https://www.codebuddy.ai" target="_blank" rel="noopener">官方网站 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🌙</span><span class="d-name">Kimi Code</span><span class="d-vendor">月之暗面</span></div><p class="d-tagline">国产大模型官方编程工具（Windows 需先装 Git）</p><div class="tags"><span class="tag t-cn">国内直连</span><span class="tag t-any">入门</span></div><p class="d-account">Kimi 账号</p><div class="d-foot"><a class="d-link" href="https://www.kimi.com" target="_blank" rel="noopener">官方网站 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">⚡</span><span class="d-name">Qoder CLI 国内版</span><span class="d-vendor">阿里</span></div><p class="d-tagline">Qoder 的国内直连版本</p><div class="tags"><span class="tag t-cn">国内直连</span><span class="tag t-any">入门</span></div><p class="d-account">Qoder 账号</p><div class="d-foot"><a class="d-link" href="https://qoder.com" target="_blank" rel="noopener">官方网站 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🧠</span><span class="d-name">Codex CLI</span><span class="d-vendor">OpenAI</span></div><p class="d-tagline">需 ChatGPT 订阅或 API Key</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-pay">需付费</span><span class="tag t-any">进阶</span></div><p class="d-account">ChatGPT 账号或 API Key</p><div class="d-foot"><a class="d-link" href="https://developers.openai.com/codex" target="_blank" rel="noopener">官方网站 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🤖</span><span class="d-name">Claude Code</span><span class="d-vendor">Anthropic</span></div><p class="d-tagline">老牌强队，需 Claude 订阅或 API Key</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-pay">需付费</span><span class="tag t-any">进阶</span></div><p class="d-account">Claude 账号或 API Key</p><div class="d-foot"><a class="d-link" href="https://claude.com/product/claude-code" target="_blank" rel="noopener">官方网站 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🐙</span><span class="d-name">GitHub Copilot CLI</span><span class="d-vendor">GitHub</span></div><p class="d-tagline">有免费档，深度集成 GitHub</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-free">有免费额度</span><span class="tag t-any">进阶</span></div><p class="d-account">GitHub 账号</p><div class="d-foot"><a class="d-link" href="https://github.com/github/copilot-cli" target="_blank" rel="noopener">官方项目 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🧩</span><span class="d-name">OpenCode</span><span class="d-vendor">开源社区</span></div><p class="d-tagline">开源，接哪家模型自己选</p><div class="tags"><span class="tag t-any">看接的模型</span><span class="tag t-any">进阶</span></div><p class="d-account">自备模型 API Key</p><div class="d-foot"><a class="d-link" href="https://opencode.ai" target="_blank" rel="noopener">官方网站 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🦾</span><span class="d-name">Cline CLI</span><span class="d-vendor">Cline</span></div><p class="d-tagline">VS Code 热门插件的命令行版</p><div class="tags"><span class="tag t-any">看接的模型</span><span class="tag t-any">进阶</span></div><p class="d-account">Cline 账号或 API Key</p><div class="d-foot"><a class="d-link" href="https://cline.bot" target="_blank" rel="noopener">官方网站 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🛠️</span><span class="d-name">Kilo Code CLI</span><span class="d-vendor">Kilo Code</span></div><p class="d-tagline">可用 Kilo 额度或自己的 Key</p><div class="tags"><span class="tag t-any">看接的模型</span><span class="tag t-any">进阶</span></div><p class="d-account">Kilo 账号或 API Key</p><div class="d-foot"><a class="d-link" href="https://kilo.ai" target="_blank" rel="noopener">官方网站 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🅰️</span><span class="d-name">Auggie</span><span class="d-vendor">Augment Code</span></div><p class="d-tagline">擅长处理大型代码库</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-any">进阶</span></div><p class="d-account">Augment 账号</p><div class="d-foot"><a class="d-link" href="https://www.augmentcode.com" target="_blank" rel="noopener">官方网站 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🦞</span><span class="d-name">OpenClaw</span><span class="d-vendor">开源社区</span></div><p class="d-tagline">24 小时在线的个人 AI 助理，可接聊天软件</p><div class="tags"><span class="tag t-any">看接的模型</span><span class="tag t-any">进阶</span></div><p class="d-account">看接哪家模型</p><div class="d-foot"><a class="d-link" href="https://openclaw.ai" target="_blank" rel="noopener">官方网站 ↗</a></div></div>
+      </div>
     </div>
   </section>
 
   <section>
     <div class="wrap">
-      <h2>AI 软件导航（14 个，直达官方下载页）</h2>
-      <p class="note" style="margin-top:-8px">管家不内置任何安装包：点下面的链接去官网下载，最新版、最安全。只收录大厂官方产品。哪些国内直连都标好了。</p>
-      <table>
-        <tr><th>软件</th><th>出品方</th><th>说明</th><th>网络</th><th>官方网站</th></tr>
-        <tr><td>ZCode</td><td>智谱 Z.ai</td><td>GLM 编程 Agent 桌面版</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://zcode.z.ai" target="_blank" rel="noopener">zcode.z.ai</a></td></tr>
-        <tr><td>WorkBuddy</td><td>腾讯</td><td>桌面 AI 办公智能体</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://workbuddy.cn" target="_blank" rel="noopener">workbuddy.cn</a></td></tr>
-        <tr><td>AutoGLM</td><td>智谱</td><td>能自己操作浏览器的通用智能体，免费不限量</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://chatglm.cn" target="_blank" rel="noopener">chatglm.cn</a></td></tr>
-        <tr><td>Trae 国内版</td><td>字节跳动</td><td>AI 编辑器，公测阶段免费</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://www.trae.cn" target="_blank" rel="noopener">trae.cn</a></td></tr>
-        <tr><td>通义灵码</td><td>阿里云</td><td>装进 VS Code / JetBrains，个人免费</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://lingma.aliyun.com" target="_blank" rel="noopener">lingma.aliyun.com</a></td></tr>
-        <tr><td>CodeGeeX</td><td>智谱</td><td>AI 编程助手插件，免费</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://codegeex.cn" target="_blank" rel="noopener">codegeex.cn</a></td></tr>
-        <tr><td>Grok 桌面版</td><td>xAI</td><td>官方 AI 助手桌面版</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://grok.com/product/bot" target="_blank" rel="noopener">grok.com/product/bot</a></td></tr>
-        <tr><td>ChatGPT 桌面版</td><td>OpenAI</td><td>官方 AI 助手桌面版</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://chatgpt.com/download" target="_blank" rel="noopener">chatgpt.com/download</a></td></tr>
-        <tr><td>Claude 桌面版</td><td>Anthropic</td><td>官方 AI 助手桌面版</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://claude.com/download" target="_blank" rel="noopener">claude.com/download</a></td></tr>
-        <tr><td>Cursor</td><td>Anysphere</td><td>最火的 AI 代码编辑器</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://www.cursor.com" target="_blank" rel="noopener">cursor.com</a></td></tr>
-        <tr><td>Windsurf</td><td>Codeium</td><td>同类 AI 编辑器，界面简洁</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://windsurf.com" target="_blank" rel="noopener">windsurf.com</a></td></tr>
-        <tr><td>Qoder</td><td>阿里</td><td>AI 编程 IDE</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://qoder.com" target="_blank" rel="noopener">qoder.com</a></td></tr>
-        <tr><td>Kiro</td><td>AWS（亚马逊）</td><td>擅长规格驱动的 AI IDE</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://kiro.dev" target="_blank" rel="noopener">kiro.dev</a></td></tr>
-        <tr><td>Zed</td><td>Zed Industries</td><td>开源高性能编辑器</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://zed.dev" target="_blank" rel="noopener">zed.dev</a></td></tr>
-      </table>
+      <h2>AI 软件导航（15 个，直达官方下载页）</h2>
+      <p class="sec-sub">管家不内置任何安装包：点「打开官网」去官方下载最新版，最安全。只收录大厂官方产品。</p>
+      <div class="dir-grid">
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🧬</span><span class="d-name">ZCode</span><span class="d-vendor">智谱 Z.ai</span></div><p class="d-tagline">GLM 编程 Agent 桌面版</p><div class="tags"><span class="tag t-cn">国内直连</span></div><p class="d-account">智谱账号（GLM 套餐）</p><div class="d-foot"><a class="d-link" href="https://zcode.z.ai" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🫘</span><span class="d-name">豆包（电脑版）</span><span class="d-vendor">字节跳动</span></div><p class="d-tagline">官方 AI 助手桌面版：问答、写作、生图、文档处理</p><div class="tags"><span class="tag t-cn">国内直连</span><span class="tag t-free">免费</span></div><p class="d-account">手机号或抖音号注册</p><div class="d-foot"><a class="d-link" href="https://www.doubao.com/work" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">💼</span><span class="d-name">WorkBuddy</span><span class="d-vendor">腾讯</span></div><p class="d-tagline">桌面 AI 办公智能体：文档变报告、表格、幻灯片</p><div class="tags"><span class="tag t-cn">国内直连</span></div><p class="d-account">腾讯账号</p><div class="d-foot"><a class="d-link" href="https://workbuddy.cn" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🌀</span><span class="d-name">AutoGLM</span><span class="d-vendor">智谱</span></div><p class="d-tagline">能自己操作浏览器的通用智能体，免费不限量</p><div class="tags"><span class="tag t-cn">国内直连</span><span class="tag t-free">免费</span></div><p class="d-account">智谱账号</p><div class="d-foot"><a class="d-link" href="https://chatglm.cn" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🎯</span><span class="d-name">Trae 国内版</span><span class="d-vendor">字节跳动</span></div><p class="d-tagline">AI 编辑器，中文友好</p><div class="tags"><span class="tag t-cn">国内直连</span><span class="tag t-free">公测免费</span></div><p class="d-account">手机号注册</p><div class="d-foot"><a class="d-link" href="https://www.trae.cn" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🐦</span><span class="d-name">通义灵码</span><span class="d-vendor">阿里云</span></div><p class="d-tagline">装进 VS Code / JetBrains 的 AI 编程助手</p><div class="tags"><span class="tag t-cn">国内直连</span><span class="tag t-free">个人免费</span></div><p class="d-account">阿里云账号</p><div class="d-foot"><a class="d-link" href="https://lingma.aliyun.com" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🧠</span><span class="d-name">CodeGeeX</span><span class="d-vendor">智谱</span></div><p class="d-tagline">AI 编程助手插件</p><div class="tags"><span class="tag t-cn">国内直连</span><span class="tag t-free">免费</span></div><p class="d-account">智谱账号</p><div class="d-foot"><a class="d-link" href="https://codegeex.cn" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🌌</span><span class="d-name">Grok 桌面版</span><span class="d-vendor">xAI</span></div><p class="d-tagline">马斯克 xAI 的官方 AI 助手桌面版</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-free">有免费档</span></div><p class="d-account">X / Grok 账号</p><div class="d-foot"><a class="d-link" href="https://grok.com/product/bot" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">💬</span><span class="d-name">ChatGPT 桌面版</span><span class="d-vendor">OpenAI</span></div><p class="d-tagline">OpenAI 官方 AI 助手桌面版</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-free">有免费档</span></div><p class="d-account">ChatGPT 账号</p><div class="d-foot"><a class="d-link" href="https://chatgpt.com/download" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">✴️</span><span class="d-name">Claude 桌面版</span><span class="d-vendor">Anthropic</span></div><p class="d-tagline">Anthropic 官方 AI 助手桌面版</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-pay">需订阅</span></div><p class="d-account">Claude 账号</p><div class="d-foot"><a class="d-link" href="https://claude.com/download" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">📝</span><span class="d-name">Cursor</span><span class="d-vendor">Anysphere</span></div><p class="d-tagline">最火的 AI 代码编辑器</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-free">有免费档</span></div><p class="d-account">Cursor 账号</p><div class="d-foot"><a class="d-link" href="https://www.cursor.com" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🏄</span><span class="d-name">Windsurf</span><span class="d-vendor">Codeium</span></div><p class="d-tagline">同类 AI 编辑器，界面简洁</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-free">有免费档</span></div><p class="d-account">Windsurf 账号</p><div class="d-foot"><a class="d-link" href="https://windsurf.com" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🔷</span><span class="d-name">Qoder</span><span class="d-vendor">阿里</span></div><p class="d-tagline">AI 编程 IDE，界面引导好</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-free">有免费额度</span></div><p class="d-account">Qoder 账号</p><div class="d-foot"><a class="d-link" href="https://qoder.com" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🛩️</span><span class="d-name">Kiro</span><span class="d-vendor">AWS（亚马逊）</span></div><p class="d-tagline">擅长规格驱动的 AI IDE</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-free">有免费额度</span></div><p class="d-account">AWS 账号</p><div class="d-foot"><a class="d-link" href="https://kiro.dev" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+        <div class="dir-card"><div class="dir-head"><span class="dir-icon">🦓</span><span class="d-name">Zed</span><span class="d-vendor">Zed Industries</span></div><p class="d-tagline">开源高性能编辑器，内置 AI</p><div class="tags"><span class="tag t-global">需国际网络</span><span class="tag t-free">开源免费</span></div><p class="d-account">登录后可用 AI 功能</p><div class="d-foot"><a class="d-link" href="https://zed.dev" target="_blank" rel="noopener">打开官网 ↗</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="qr-card">
+        <img src="https://ai.whzr.cn/qr-gzh.png" alt="微信公众号「华子上网」二维码" onerror="this.style.display='none';document.getElementById('qr-fallback').style.display='block'">
+        <p id="qr-fallback" style="display:none;color:var(--muted);font-size:13px;margin:0 0 8px;">（二维码图片加载中，请稍候）</p>
+        <div class="qr-title">关注微信公众号「华子上网」</div>
+        <div class="qr-lines">
+          扫码关注，回复「<b>下载</b>」自动获取最新版下载地址<br>
+          更新通知 · 使用技巧 · AI 实战教程，都在公众号发布
+        </div>
+      </div>
     </div>
   </section>
 
@@ -145,20 +193,6 @@
         <dt>需要什么配置？</dt>
         <dd>Windows 10/11；没有 Node.js 也没关系，工具会自动帮你装。建议预留 5 GB 以上磁盘空间。</dd>
       </dl>
-    </div>
-  </section>
-
-  <section>
-    <div class="wrap">
-      <h2>关注公众号（有问题在这里找我）</h2>
-      <div class="feature" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;">
-        <img src="https://ai.whzr.cn/qr-gzh.png" alt="微信公众号二维码" style="width:130px;height:130px;background:#fff;border:1px solid #d5dcec;border-radius:10px" onerror="this.remove();document.getElementById('gzh-qr-hint').textContent='二维码即将上线：把公众号二维码图片命名为 qr-gzh.png 上传到网站根目录即可显示';">
-        <div id="gzh-qr-hint" style="color:var(--muted);font-size:13.5px;">
-          扫码关注微信公众号「<b>华子上网</b>」：<br>
-          · 公众号回复「<b>下载</b>」，自动回复最新版下载地址<br>
-          · 更新通知、使用技巧、AI 实战教程都会在公众号发布
-        </div>
-      </div>
     </div>
   </section>
 
