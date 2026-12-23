@@ -427,6 +427,61 @@ document.addEventListener('keydown', (e) => {
   if (!$('#panel-backdrop').classList.contains('hidden')) closePanel();
 });
 
+// ---------- 公告/推广位 + 自更新提示 + 底部链接（内容全部来自网站后台，改 JSON 即实时生效） ----------
+const noticeDismissed = (id) => { try { return localStorage.getItem('notice-dismissed-' + id) === '1'; } catch { return false; } };
+const dismissNotice = (id) => { try { localStorage.setItem('notice-dismissed-' + id, '1'); } catch { /* 存不了就算了 */ } };
+
+function showNotice(n) {
+  if (!n || noticeDismissed(n.id)) return;
+  const slot = $('#notice-slot');
+  const promo = n.kind === 'promo' ? '<span class="promo-tag">推广</span>' : '';
+  const btn = n.url ? `<button class="nb-btn" data-nb-url="${esc(n.url)}">${esc(n.button || '查看')}</button>` : '';
+  slot.innerHTML = `<div class="notice-bar">${promo}<span class="nb-title">${esc(n.title)}</span><span class="nb-text">${esc(n.text)}</span>${btn}<button class="nb-close" aria-label="关闭">✕</button></div>`;
+  slot.querySelector('.nb-close').addEventListener('click', () => { dismissNotice(n.id); slot.innerHTML = ''; });
+  const link = slot.querySelector('[data-nb-url]');
+  if (link) link.addEventListener('click', () => window.butler.openExternal(link.dataset.nbUrl));
+}
+
+function showUpdate(u) {
+  if (!u) return;
+  const slot = $('#notice-slot');
+  const bar = document.createElement('div');
+  bar.className = 'notice-bar';
+  bar.innerHTML = '<span class="update-tag">新版本</span><span class="nb-title"></span><span class="nb-text"></span><button class="nb-btn">下载新版</button>';
+  bar.querySelector('.nb-title').textContent = `发现新版本 ${u.version}`;
+  bar.querySelector('.nb-text').textContent = u.notes || '建议更新到最新版';
+  bar.querySelector('.nb-btn').addEventListener('click', () => window.butler.openExternal(u.url));
+  slot.appendChild(bar);
+}
+
+function showFooterLinks(websiteUrl) {
+  if (websiteUrl) {
+    const a = document.createElement('span');
+    a.className = 'foot-link';
+    a.textContent = '🌐 官网 / 下载最新版';
+    a.addEventListener('click', () => window.butler.openExternal(websiteUrl));
+    $('#foot-website').appendChild(a);
+  }
+  const t = document.createElement('span');
+  t.className = 'foot-toggle';
+  const render = () => {
+    let on = false;
+    try { on = localStorage.getItem('stats-optin') === '1'; } catch { /* 隐私模式 */ }
+    t.textContent = on ? '匿名统计：已开启' : '匿名统计：已关闭';
+  };
+  render();
+  t.title = '匿名统计只发送软件版本和系统类型，不含任何个人信息。默认关闭。';
+  t.addEventListener('click', () => {
+    let on = false;
+    try { on = localStorage.getItem('stats-optin') === '1'; } catch { /* 隐私模式 */ }
+    const next = on ? '0' : '1';
+    try { localStorage.setItem('stats-optin', next); } catch { return; }
+    render();
+    if (next === '1') window.butler.statsPing();
+  });
+  $('#foot-stats').appendChild(t);
+}
+
 // ---------- 启动 ----------
 (async function init() {
   try { if (!localStorage.getItem('banner-dismissed')) show('#banner', true); } catch { show('#banner', true); }
@@ -444,4 +499,11 @@ document.addEventListener('keydown', (e) => {
     if (Array.isArray(list) && list.length) { agents = list; render(); }
   });
   window.butler.onProgress(onProgress);
+  // 公告/推广位 + 新版本提示（网站后台改 JSON 即实时生效）
+  try {
+    const info = await window.butler.remoteInfo();
+    showFooterLinks(info && info.websiteUrl);
+    showNotice(info && info.notice);
+    showUpdate(info && info.update);
+  } catch { /* 远程内容全部失败时静默，不影响使用 */ }
 })();

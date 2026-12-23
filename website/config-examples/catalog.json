@@ -1,0 +1,18 @@
+{
+  "version": "2027-01-01",
+  "recipes": [],
+  "apps": [
+    {
+      "id": "new-app",
+      "type": "app",
+      "name": "新的桌面软件",
+      "icon": "🆕",
+      "vendor": "某大厂",
+      "tagline": "新出的 AI 桌面软件",
+      "region": "cn",
+      "account": "注册就能用",
+      "homepage": "https://example.com",
+      "order": 110
+    }
+  ]
+}

@@ -8,6 +8,7 @@ const { loadRecipes, extraDirsFor, launchCommand, uninstallStepsFor, latestSourc
 const { runInstall, runUninstall, InstallError } = require('./engine/executor');
 const { isNewer } = require('./engine/nodeversion');
 const { parseRemoteCatalog } = require('./engine/catalog-remote');
+const { parseNotice, parseAppUpdate } = require('./engine/remote-config');
 const detector = require('./engine/detector');
 const { createLogger } = require('./engine/logger');
 const { openTerminal, ensureWorkspace } = require('./engine/terminal');
@@ -17,9 +18,17 @@ let win = null;
 let busyId = null;            // 同一时间只允许一个安装任务，避免互相踩 npm 全局目录
 let currentAbort = null;      // 正在安装的任务的取消控制器
 
-// 远程配方目录：网站部署后把正式地址填在这里（也可用环境变量 BUTLER_CATALOG_URL 覆盖）。
-// 上新智能体、改下载地址只需改网站上的目录文件，不用重新发版。
-const REMOTE_CATALOG_URL = process.env.BUTLER_CATALOG_URL || '';
+// 远程内容通道：已定址 ai.whzr.cn（已备案子域名）。文件还没上传时拉取失败 → 静默回退，不影响使用；
+// 用户把 JSON 传上去的那一刻，已发出的软件自动接通（这就是不发版也能上新/换广告的机制）。
+const REMOTE_CATALOG_URL = process.env.BUTLER_CATALOG_URL || 'https://ai.whzr.cn/catalog.json';
+// 公告/推广位：启动时拉一条内容展示（推广必带"推广"角标）。改内容改服务器上的 JSON 即可实时生效。
+const REMOTE_NOTICE_URL = process.env.BUTLER_NOTICE_URL || 'https://ai.whzr.cn/notice.json';
+// 管家自更新检查：启动时问一次"最新版是多少"，有新版就在界面提示下载链接。
+const REMOTE_UPDATE_URL = process.env.BUTLER_UPDATE_URL || 'https://ai.whzr.cn/latest.json';
+// 匿名统计接收端（界面开关默认关，开启也只在发送成功时有意义；第一期可直接看 nginx 日志）。
+const STATS_URL = process.env.BUTLER_STATS_URL || 'https://ai.whzr.cn/ping';
+// 官网/下载页地址（界面底部入口）。
+const WEBSITE_URL = process.env.BUTLER_WEBSITE_URL || 'https://ai.whzr.cn/download/';
 
 let recipes = loadRecipes(path.join(__dirname, '..', 'recipes'));
 const states = {};            // id -> { status, version?, error?, login? }
@@ -339,7 +348,32 @@ ipcMain.handle('app:open-external', (e, url) => {
   return { ok: true };
 });
 
-ipcMain.handle('app:env', () => ({ platform: process.platform, appVersion: app.getVersion() }));
+ipcMain.handle('app:env', () => ({ platform: process.platform, appVersion: app.getVersion(), websiteUrl: WEBSITE_URL }));
+
+// 公告/推广位 + 自更新检查：启动时拉一次，任何一项失败都静默返回 null（不能影响软件使用）
+ipcMain.handle('app:remote-info', async () => {
+  const fetch = async (url, parse, extra) => {
+    if (!url) return null;
+    try {
+      const text = await getNet().fetchText(url, { timeoutMs: 5000 });
+      return parse(text, extra);
+    } catch { return null; }
+  };
+  const [notice, update] = await Promise.all([
+    fetch(REMOTE_NOTICE_URL, parseNotice),
+    fetch(REMOTE_UPDATE_URL, parseAppUpdate, app.getVersion()),
+  ]);
+  return { notice, update, websiteUrl: WEBSITE_URL || null };
+});
+
+// 匿名统计 ping：只有接收端存在且用户开启时才会被调用；fire-and-forget，失败无所谓
+ipcMain.handle('app:stats-ping', async () => {
+  if (!STATS_URL) return { ok: false, reason: 'disabled' };
+  try {
+    await getNet().fetchText(`${STATS_URL}?v=${encodeURIComponent(app.getVersion())}&p=${process.platform}`, { timeoutMs: 4000 });
+    return { ok: true };
+  } catch { return { ok: false, reason: 'unreachable' }; }
+});
 
 // 只允许复制纯文本，且限长：渲染进程只能把"体检结果"这类文本放进剪贴板
 ipcMain.handle('app:copy', (e, text) => {

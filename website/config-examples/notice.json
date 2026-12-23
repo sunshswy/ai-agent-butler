@@ -1,0 +1,9 @@
+{
+  "id": "example-notice-2027-01",
+  "enabled": true,
+  "kind": "info",
+  "title": "欢迎使用 AI智能体管家",
+  "text": "遇到装不上的问题，先点「电脑体检」，把结果发给能帮你的人。",
+  "url": "https://你的域名/faq.html",
+  "button": "查看帮助"
+}
