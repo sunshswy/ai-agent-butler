@@ -352,19 +352,34 @@ ipcMain.handle('app:open-external', (e, url) => {
 
 ipcMain.handle('app:env', () => ({ platform: process.platform, appVersion: app.getVersion(), websiteUrl: WEBSITE_URL }));
 
-// 公告/推广位 + 自更新检查：启动时拉一次，任何一项失败都静默返回 null（不能影响软件使用）
+// 公告/推广位 + 自更新检查：启动时拉一次，任何一项失败都静默返回 null（不能影响软件使用）。
+// 公告带 imageUrl 时把图片拉回来转 base64（渲染进程 CSP 不允许远程图），拉不到就降级为纯文字
 ipcMain.handle('app:remote-info', async () => {
-  const fetch = async (url, parse, extra) => {
-    if (!url) return null;
+  const fetchImage = async (url) => {
     try {
-      const text = await getNet().fetchText(url, { timeoutMs: 5000 });
-      return parse(text, extra);
+      const r = await net.fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return null;
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (!buf.length || buf.length > 3 * 1024 * 1024) return null;
+      const ct = (r.headers.get('content-type') || 'image/png').split(';')[0].trim();
+      return `data:${ct};base64,${buf.toString('base64')}`;
     } catch { return null; }
   };
-  const [notice, update] = await Promise.all([
-    fetch(REMOTE_NOTICE_URL, parseNotice),
-    fetch(REMOTE_UPDATE_URL, parseAppUpdate, app.getVersion()),
-  ]);
+  const fetchNotice = async (url) => {
+    if (!url) return null;
+    try {
+      const n = parseNotice(await getNet().fetchText(url, { timeoutMs: 5000 }));
+      if (!n) return null;
+      if (n.imageUrl) n.image = await fetchImage(n.imageUrl);
+      return n;
+    } catch { return null; }
+  };
+  const fetchUpdate = async (url) => {
+    if (!url) return null;
+    try { return parseAppUpdate(await getNet().fetchText(url, { timeoutMs: 5000 }), app.getVersion()); }
+    catch { return null; }
+  };
+  const [notice, update] = await Promise.all([fetchNotice(REMOTE_NOTICE_URL), fetchUpdate(REMOTE_UPDATE_URL)]);
   return { notice, update, websiteUrl: WEBSITE_URL || null };
 });
 

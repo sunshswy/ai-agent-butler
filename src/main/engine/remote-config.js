@@ -16,6 +16,7 @@ function parseNotice(text) {
   if (typeof data.text !== 'string' || !data.text.trim() || data.text.length > 200) return null;
   if (data.url !== undefined && (typeof data.url !== 'string' || !/^https:\/\//.test(data.url))) return null;
   if (data.button !== undefined && (typeof data.button !== 'string' || data.button.length > 12)) return null;
+  if (data.imageUrl !== undefined && (typeof data.imageUrl !== 'string' || !/^https:\/\//.test(data.imageUrl))) return null;
   return {
     id: data.id,
     enabled: true,
@@ -24,6 +25,7 @@ function parseNotice(text) {
     text: data.text.trim(),
     url: data.url || null,
     button: (typeof data.button === 'string' && data.button.trim()) || (data.url ? '查看' : null),
+    imageUrl: data.imageUrl || null,
   };
 }
 

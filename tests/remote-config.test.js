@@ -8,12 +8,12 @@ const goodNotice = {
 
 test('合法公告解析成功，字段被裁剪干净', () => {
   assert.deepEqual(parseNotice(JSON.stringify(goodNotice)), {
-    id: 'launch-2027', enabled: true, kind: 'info', title: '新的一年', text: '管家祝你好运', url: 'https://example.com', button: '看看',
+    id: 'launch-2027', enabled: true, kind: 'info', title: '新的一年', text: '管家祝你好运', url: 'https://example.com', button: '看看', imageUrl: null,
   });
   const r = parseNotice(JSON.stringify({ ...goodNotice, button: undefined }));
   assert.equal(r.button, '查看', '有链接没按钮文案时默认"查看"');
   const noUrl = parseNotice(JSON.stringify({ ...goodNotice, url: undefined, button: undefined }));
-  assert.deepEqual(noUrl, { id: 'launch-2027', enabled: true, kind: 'info', title: '新的一年', text: '管家祝你好运', url: null, button: null });
+  assert.deepEqual(noUrl, { id: 'launch-2027', enabled: true, kind: 'info', title: '新的一年', text: '管家祝你好运', url: null, button: null, imageUrl: null });
 });
 
 test('公告整体拒绝：JSON 坏 / enabled 不是 true / kind 未知 / 标题正文为空或超长 / url 非 https / 字段类型错', () => {
@@ -40,6 +40,15 @@ test('推广位（promo）是合法类型，界面会显示"推广"角标', () =
   const r = parseNotice(JSON.stringify({ ...goodNotice, kind: 'promo', title: '限时活动', id: 'ad-1' }));
   assert.ok(r);
   assert.equal(r.kind, 'promo');
+});
+
+test('imageUrl：合法 https 图片地址透传；http/非字符串拒绝', () => {
+  const withImg = parseNotice(JSON.stringify({ ...goodNotice, imageUrl: 'https://ai.example.com/poster.png' }));
+  assert.equal(withImg.imageUrl, 'https://ai.example.com/poster.png');
+  assert.equal(parseNotice(JSON.stringify({ ...goodNotice, imageUrl: 'http://ai.example.com/p.png' })), null);
+  assert.equal(parseNotice(JSON.stringify({ ...goodNotice, imageUrl: 123 })), null);
+  const noImg = parseNotice(JSON.stringify(goodNotice));
+  assert.equal(noImg.imageUrl, null, '没写 imageUrl 就是 null');
 });
 
 test('自更新：本地版本旧才提示，相同/更旧/格式不对都不提示', () => {

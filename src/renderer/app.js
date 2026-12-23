@@ -436,11 +436,19 @@ function showNotice(n) {
   if (!n || noticeDismissed(n.id)) return;
   const slot = $('#notice-slot');
   const promo = n.kind === 'promo' ? '<span class="promo-tag">推广</span>' : '';
+  const close = '<button class="nb-close" aria-label="关闭">✕</button>';
   const btn = n.url ? `<button class="nb-btn" data-nb-url="${esc(n.url)}">${esc(n.button || '查看')}</button>` : '';
-  slot.innerHTML = `<div class="notice-bar">${promo}<span class="nb-title">${esc(n.title)}</span><span class="nb-text">${esc(n.text)}</span>${btn}<button class="nb-close" aria-label="关闭">✕</button></div>`;
+  // 图片广告（联盟海报等）：整卡居中、图片可点，带推广角标和关闭
+  if (n.image) {
+    const img = n.url
+      ? `<a href="#" data-nb-url="${esc(n.url)}"><img class="np-img" alt="${esc(n.title)}" src="${n.image}"></a>`
+      : `<img class="np-img" alt="${esc(n.title)}" src="${n.image}">`;
+    slot.innerHTML = `<div class="notice-bar notice-poster"><div class="nb-top">${promo}${close}</div>${img}<div class="nb-title">${esc(n.title)}</div><div class="nb-text">${esc(n.text)}</div>${btn}</div>`;
+  } else {
+    slot.innerHTML = `<div class="notice-bar">${promo}<span class="nb-title">${esc(n.title)}</span><span class="nb-text">${esc(n.text)}</span>${btn}${close}</div>`;
+  }
   slot.querySelector('.nb-close').addEventListener('click', () => { dismissNotice(n.id); slot.innerHTML = ''; });
-  const link = slot.querySelector('[data-nb-url]');
-  if (link) link.addEventListener('click', () => window.butler.openExternal(link.dataset.nbUrl));
+  slot.querySelectorAll('[data-nb-url]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); window.butler.openExternal(el.dataset.nbUrl); }));
 }
 
 function showUpdate(u) {

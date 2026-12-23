@@ -281,6 +281,12 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 14px
 }
 .update-tag { font-size: 11px; font-weight: 700; color: #0b7285; background: #e6f6f8; padding: 2px 8px; border-radius: 999px; flex: 0 0 auto; }
 
+/* 图片广告（联盟海报）：整卡居中，图片可点，带角标和关闭 */
+.notice-poster { flex-direction: column; max-width: 360px; margin: 14px auto 0; text-align: center; }
+.notice-poster .nb-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.notice-poster .np-img { width: 100%; border-radius: 10px; display: block; cursor: pointer; }
+.notice-poster .nb-btn { margin-top: 10px; }
+
 footer .foot-link { color: var(--brand); cursor: pointer; margin-right: 10px; }
 footer .foot-link:hover { text-decoration: underline; }
 footer .foot-toggle { color: var(--muted); cursor: pointer; margin-right: 10px; border-bottom: 1px dashed #c3c9d8; }
