@@ -25,7 +25,7 @@
 ## 一、安装包放哪（结论：OSS+CDN 主通道，网盘只做备用）
 
 - **推荐：阿里云 OSS + CDN**。约 0.2~0.8 元/GB：1000 人下载 74MB ≈ 74GB ≈ 20~60 元。下载快、直链稳定、不占 ECS 带宽。
-  - 步骤：OSS 建 Bucket（读写权限=公共读）→ 上传两个 exe（文件名必须和 `website/index.html` 里的链接一致：`AI智能体管家-0.5.0-绿色版.exe`、`AI智能体管家-0.5.0-安装包.exe`）→ 绑定 CDN 加速域名（也需要备案过的域名）→ 把下载链接填进 `index.html` 的两个按钮 href。
+  - 步骤：OSS 建 Bucket（读写权限=公共读）→ 上传两个 exe（文件名必须和 `website/index.html` 里的链接一致：`AI智能体管家-0.6.0-绿色版.exe`、`AI智能体管家-0.6.0-安装包.exe`）→ 绑定 CDN 加速域名（也需要备案过的域名）→ 把下载链接填进 `index.html` 的两个按钮 href。
 - **ECS 直挂（备选）**：只建议带宽 ≥5Mbps 或按量计费。1Mbps 带宽下 74MB 一个人要下 10 分钟，会把整台服务器拖慢，影响你其他网站。
 - **百度网盘：只做备用**。页面上加一行"备用下载（网盘）"链接。不要做主通道：要装客户端、要登录、限速，小白转化率差。
 
@@ -78,8 +78,8 @@ server {
 ```
 /var/www/butler-site/
 ├── index.html                      # website/index.html
-├── AI智能体管家-0.5.0-绿色版.exe    # release/ 里的绿色版改名
-├── AI智能体管家-0.5.0-安装包.exe    # release/ 里的安装包改名（或走 OSS 链接）
+├── AI智能体管家-0.6.0-绿色版.exe    # release/ 里的绿色版改名
+├── AI智能体管家-0.6.0-安装包.exe    # release/ 里的安装包改名（或走 OSS 链接）
 ├── catalog.json                    # 目录文件（模板：config-examples/catalog.json）
 ├── notice.json                     # 公告/推广位（模板：config-examples/notice.json）
 └── latest.json                     # 自更新检查（模板：config-examples/latest.json）
