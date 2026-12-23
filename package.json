@@ -1,7 +1,7 @@
 {
   "name": "ai-agent-butler",
   "productName": "AI智能体管家",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "AI 小白的一键智能体安装器",
   "main": "src/main/index.js",
   "scripts": {

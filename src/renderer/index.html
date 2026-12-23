@@ -39,6 +39,7 @@
   <footer>
     <span id="foot-website"></span>
     <span id="foot-stats"></span>
+    <span id="foot-about" class="foot-link">关于 · 华子上网</span>
     内测版 · 装完的智能体在终端（命令行）里用 · 装不上先点「电脑体检」
   </footer>
 
@@ -125,6 +126,26 @@
         <button id="confirm-ok" class="btn danger">确认卸载</button>
         <button id="confirm-cancel" class="btn">取消</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 关于 -->
+  <div id="about-backdrop" class="backdrop hidden">
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="panel-head">
+        <span id="about-title">关于 AI智能体管家</span>
+        <button id="about-close" class="iconbtn" aria-label="关闭">✕</button>
+      </div>
+      <div class="about-body">
+        <div id="about-version" class="about-ver"></div>
+        <p class="about-line">作者：<b>华子上网</b>（个人草根站长）· 官网 <a href="#" id="about-website" class="about-link">ai.whzr.cn</a></p>
+        <div class="about-qr">
+          <div id="about-qr-img" class="about-qr-img"><span class="about-qr-placeholder">二维码加载中…</span></div>
+          <div class="about-qr-hint">扫码关注微信公众号<br>公众号回复「<b>下载</b>」也能拿到最新版</div>
+        </div>
+        <p class="about-line about-disclaimer">本工具为个人开发者作品，<b>仅供学习交流参考</b>；不内置、不捆绑任何安装包，所有软件均来自官方渠道，版权归原作者各自所有；使用产生的行为与后果由使用者自行承担。</p>
+      </div>
+      <div class="row"><button id="about-website-btn" class="btn primary">去官网下载最新版</button></div>
     </div>
   </div>
 

@@ -29,6 +29,8 @@ const REMOTE_UPDATE_URL = process.env.BUTLER_UPDATE_URL || 'https://ai.whzr.cn/l
 const STATS_URL = process.env.BUTLER_STATS_URL || 'https://ai.whzr.cn/ping';
 // 官网/下载页地址（界面底部入口）。
 const WEBSITE_URL = process.env.BUTLER_WEBSITE_URL || 'https://ai.whzr.cn/download/';
+// 公众号二维码图片（"关于"弹窗展示）。用户把二维码上传为站点根目录 qr-gzh.png 即生效。
+const ABOUT_QR_URL = process.env.BUTLER_ABOUT_QR_URL || 'https://ai.whzr.cn/qr-gzh.png';
 
 let recipes = loadRecipes(path.join(__dirname, '..', 'recipes'));
 const states = {};            // id -> { status, version?, error?, login? }
@@ -373,6 +375,20 @@ ipcMain.handle('app:stats-ping', async () => {
     await getNet().fetchText(`${STATS_URL}?v=${encodeURIComponent(app.getVersion())}&p=${process.platform}`, { timeoutMs: 4000 });
     return { ok: true };
   } catch { return { ok: false, reason: 'unreachable' }; }
+});
+
+// "关于"弹窗数据：版本号 + 公众号二维码（图片转 base64 内嵌，绕过渲染进程 CSP 的远程图限制）。
+// 二维码没上传/拉取失败 → qrDataUrl 为 null，界面显示占位提示
+ipcMain.handle('app:about', async () => {
+  let qrDataUrl = null;
+  try {
+    const r = await net.fetch(ABOUT_QR_URL, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+    if (r.ok) {
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 100 && buf.length < 2 * 1024 * 1024) qrDataUrl = `data:image/png;base64,${buf.toString('base64')}`;
+    }
+  } catch { /* 二维码还没上传，正常情况 */ }
+  return { version: app.getVersion(), qrDataUrl, qrUrl: ABOUT_QR_URL };
 });
 
 // 只允许复制纯文本，且限长：渲染进程只能把"体检结果"这类文本放进剪贴板

@@ -421,6 +421,7 @@ $('#banner-close').addEventListener('click', () => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (!$('#about-backdrop').classList.contains('hidden')) return show('#about-backdrop', false);
   if (!$('#confirm-backdrop').classList.contains('hidden')) return closeConfirm();
   if (!$('#diag-backdrop').classList.contains('hidden')) return show('#diag-backdrop', false);
   if (!$('#usage-backdrop').classList.contains('hidden')) return show('#usage-backdrop', false);
@@ -481,6 +482,23 @@ function showFooterLinks(websiteUrl) {
   });
   $('#foot-stats').appendChild(t);
 }
+
+// ---------- 关于（署名 + 免责 + 公众号二维码联动） ----------
+async function openAbout() {
+  show('#about-backdrop', true);
+  const a = await window.butler.about().catch(() => null);
+  if (!a) return;
+  $('#about-version').textContent = `版本 v${a.version} · 内测版 · 免费`;
+  const qrImg = $('#about-qr-img');
+  if (a.qrDataUrl) qrImg.innerHTML = `<img alt="公众号二维码" src="${a.qrDataUrl}">`;
+  else qrImg.innerHTML = '<span class="about-qr-placeholder">二维码还没上传<br>（站长把 qr-gzh.png<br>传到网站即可显示）</span>';
+  const openSite = () => { const u = 'https://ai.whzr.cn/download/'; window.butler.openExternal(u); };
+  $('#about-website-btn').addEventListener('click', openSite);
+  $('#about-website').addEventListener('click', (e) => { e.preventDefault(); openSite(); });
+}
+
+$('#foot-about').addEventListener('click', openAbout);
+$('#about-close').addEventListener('click', () => show('#about-backdrop', false));
 
 // ---------- 启动 ----------
 (async function init() {

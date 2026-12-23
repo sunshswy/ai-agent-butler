@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('butler', {
   env: () => ipcRenderer.invoke('app:env'),
   remoteInfo: () => ipcRenderer.invoke('app:remote-info'),
   statsPing: () => ipcRenderer.invoke('app:stats-ping'),
+  about: () => ipcRenderer.invoke('app:about'),
   diagnose: () => ipcRenderer.invoke('app:diagnose'),
   copyText: (text) => ipcRenderer.invoke('app:copy', text),
   onProgress: (cb) => ipcRenderer.on('install:progress', (e, ev) => cb(ev)),

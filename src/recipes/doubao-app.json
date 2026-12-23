@@ -1,0 +1,14 @@
+{
+  "id": "doubao-app",
+  "type": "app",
+  "name": "豆包（电脑版）",
+  "icon": "🫘",
+  "vendor": "字节跳动",
+  "tagline": "字节官方 AI 助手桌面版：问答、写作、生图、文档处理，桌面常驻",
+  "region": "cn",
+  "account": "手机号或抖音号注册，免费",
+  "free": true,
+  "order": 96,
+  "homepage": "https://www.doubao.com/work",
+  "notice": "官网 /work 页面就是“豆包工作”桌面端下载入口，支持 Windows 和 macOS。"
+}
