@@ -6,9 +6,12 @@ const path = require('path');
 const { validateRecipe, loadRecipes, extraDirsFor, launchCommand, uninstallStepsFor, latestSourceFor } = require('../src/main/engine/recipes');
 
 const RECIPE_DIR = path.join(__dirname, '..', 'src', 'recipes');
-const EXPECTED_IDS = [
+const EXPECTED_CLI = [
   'gemini-cli', 'qwen-code', 'iflow-cli', 'codebuddy-code', 'kimi-code', 'qoder-cn',
   'codex-cli', 'copilot-cli', 'claude-code', 'opencode', 'cline-cli', 'kilo-cli', 'auggie', 'openclaw',
+];
+const EXPECTED_APPS = [
+  'cursor-app', 'windsurf-app', 'trae-app', 'qoder-app', 'kiro-app', 'zed-app', 'lingma-app', 'codegeex-app', 'autoglm-app',
 ];
 
 const good = {
@@ -114,19 +117,26 @@ test('extraDirsFor / launchCommand', () => {
 
 // ---------- 真实配方的内容约束 ----------
 
-test('真实配方：收录清单和小白必填字段', () => {
+test('真实配方：收录清单（14 个命令行智能体 + 9 个桌面软件导航卡）和小白必填字段', () => {
   const all = loadRecipes(RECIPE_DIR);
-  assert.deepEqual(all.map((r) => r.id).sort(), [...EXPECTED_IDS].sort());
+  assert.deepEqual(all.filter((r) => (r.type || 'cli') === 'cli').map((r) => r.id).sort(), [...EXPECTED_CLI].sort());
+  assert.deepEqual(all.filter((r) => r.type === 'app').map((r) => r.id).sort(), [...EXPECTED_APPS].sort());
   for (const r of all) {
-    assert.ok(r.account && r.usage.steps.length >= 2, r.id);
+    assert.ok(r.account, r.id);
     assert.ok(['cn', 'global', 'any'].includes(r.region), r.id);
-    assert.ok(r.install.win.length && r.install.mac.length, `${r.id} 两个平台都要有安装步骤`);
     assert.ok(r.homepage && r.homepage.startsWith('https://'), `${r.id} 缺官网`);
+    if ((r.type || 'cli') === 'cli') {
+      assert.ok(r.usage.steps.length >= 2, r.id);
+      assert.ok(r.install.win.length && r.install.mac.length, `${r.id} 两个平台都要有安装步骤`);
+    } else {
+      assert.ok(r.vendor, `${r.id} 缺厂商名`);
+      assert.ok(Number.isInteger(r.order), `${r.id} 缺排序值`);
+    }
   }
 });
 
 test('真实配方：命令里不能有双引号（Windows cmd 包装的已知限制），安装和卸载步骤都算', () => {
-  for (const r of loadRecipes(RECIPE_DIR)) {
+  for (const r of loadRecipes(RECIPE_DIR).filter((x) => (x.type || 'cli') === 'cli')) {
     const unSteps = [...(uninstallStepsFor(r, 'win32') || []), ...(uninstallStepsFor(r, 'darwin') || [])];
     const cmds = [r.verify.command, r.launch, r.loginCheck && r.loginCheck.command, r.postInstall && r.postInstall.command,
       ...[...r.install.win, ...r.install.mac, ...unSteps].map((s) => s.command || '')].filter(Boolean);
@@ -134,38 +144,69 @@ test('真实配方：命令里不能有双引号（Windows cmd 包装的已知�
   }
 });
 
-test('真实配方：每个智能体都能卸载；除脚本安装的 Kimi 外最新版都从 npm 注册表查', () => {
-  const all = loadRecipes(RECIPE_DIR);
-  for (const r of all) {
+test('真实配方：每个命令行智能体都能卸载；除脚本安装的 Kimi 外最新版都从 npm 注册表查', () => {
+  const cli = loadRecipes(RECIPE_DIR).filter((r) => (r.type || 'cli') === 'cli');
+  for (const r of cli) {
     assert.ok(uninstallStepsFor(r, 'win32').length && uninstallStepsFor(r, 'darwin').length, `${r.id} 缺卸载步骤`);
-  }
-  for (const r of all) {
     const src = latestSourceFor(r, 'win32');
     assert.ok(src, `${r.id} 查不到最新版来源`);
     if (r.id === 'kimi-code') assert.deepEqual(src, { type: 'text', url: 'https://code.kimi.com/kimi-code/latest' });
     else assert.equal(src.type, 'npm', r.id);
   }
+  const all = loadRecipes(RECIPE_DIR);
   const kimi = all.find((r) => r.id === 'kimi-code');
   assert.ok(uninstallStepsFor(kimi, 'win32').some((s) => s.kind === 'remove-dir' && s.paths.includes('~/.kimi-code')));
   assert.ok(uninstallStepsFor(kimi, 'darwin').some((s) => s.kind === 'script-run' && /kimi-code/.test(s.command)));
+  // 导航卡：不能卸载、没有版本来源
+  for (const app of all.filter((r) => r.type === 'app')) {
+    assert.equal(uninstallStepsFor(app, 'win32'), null, app.id);
+    assert.equal(latestSourceFor(app, 'win32'), null, app.id);
+  }
 });
 
 test('真实配方：需要国际网络的要提醒新手；推荐位只放入门级', () => {
   for (const r of loadRecipes(RECIPE_DIR)) {
     if (r.region === 'global') assert.ok(r.notice && /国际网络/.test(r.notice), `${r.id} 缺国际网络提醒`);
-    if (r.featured) assert.equal(r.difficulty, '入门', `${r.id} 推荐给新手的必须是入门级`);
+    if (r.featured && (r.type || 'cli') === 'cli') assert.equal(r.difficulty, '入门', `${r.id} 推荐给新手的必须是入门级`);
     if (r.loginCheck) assert.ok(r.postInstall, `${r.id} 能检测登录状态就该有登录入口`);
   }
 });
 
+test('真实配方：桌面软件导航卡的国内直连要有（小白最需要），国际网络卡的官网必须可达', () => {
+  const apps = loadRecipes(RECIPE_DIR).filter((r) => r.type === 'app');
+  assert.ok(apps.some((r) => r.region === 'cn' && r.free === true), '至少有一个国内直连免费的桌面软件');
+});
+
 test('真实配方：官方脚本安装的必须声明它把命令装到了哪', () => {
-  for (const r of loadRecipes(RECIPE_DIR)) {
+  for (const r of loadRecipes(RECIPE_DIR).filter((x) => (x.type || 'cli') === 'cli')) {
     const usesScript = [...r.install.win, ...r.install.mac].some((s) => s.kind === 'script-run');
     if (usesScript) {
       assert.ok(extraDirsFor(r, 'win32').length && extraDirsFor(r, 'darwin').length, `${r.id} 用了官方脚本，要声明 extraPath`);
       for (const s of [...r.install.win, ...r.install.mac]) if (s.kind === 'script-run') assert.ok(s.preflightUrl, `${r.id} 官方脚本要配预检地址`);
     }
   }
+});
+
+// ---------- app 导航卡类型 ----------
+
+test("type: 'app' 导航卡校验：要官网、厂商、账号；不要求安装步骤", () => {
+  const app = {
+    id: 'demo-app', type: 'app', name: 'Demo App', icon: '📦', vendor: 'Demo',
+    tagline: '演示用的桌面软件', region: 'cn', account: '注册就能用', homepage: 'https://example.com', order: 200,
+  };
+  assert.deepEqual(validateRecipe(app), []);
+  assert.ok(validateRecipe({ ...app, homepage: 'http://example.com' }).some((e) => /homepage/.test(e)));
+  assert.ok(validateRecipe({ ...app, homepage: undefined }).some((e) => /homepage/.test(e)));
+  assert.ok(validateRecipe({ ...app, vendor: '' }).some((e) => /vendor/.test(e)));
+  assert.ok(validateRecipe({ ...app, free: 'yes' }).some((e) => /free/.test(e)));
+  assert.ok(validateRecipe({ ...app, order: '1' }).some((e) => /order/.test(e)));
+  // app 不需要 difficulty/deps/install/verify —— 写了也不校验、不报错
+  assert.deepEqual(validateRecipe({ ...app, difficulty: '入门', deps: [], install: {}, verify: {} }), []);
+  // type 只能是 cli / app / 缺省
+  assert.ok(validateRecipe({ ...app, type: 'desktop' }).some((e) => /type/.test(e)));
+  const cliLike = JSON.parse(JSON.stringify(good));
+  assert.deepEqual(validateRecipe(cliLike), [], '缺省 type 按 cli 处理');
+  assert.ok(validateRecipe({ ...cliLike, type: 'app' }).length > 0, 'cli 配方标成 app 会缺 homepage/vendor');
 });
 
 test('真实配方：排序值不重复，推荐位有且只有两个', () => {

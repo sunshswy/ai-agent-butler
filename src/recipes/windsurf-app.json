@@ -1,0 +1,14 @@
+{
+  "id": "windsurf-app",
+  "type": "app",
+  "name": "Windsurf",
+  "icon": "🏄",
+  "vendor": "Codeium",
+  "tagline": "和 Cursor 同类的 AI 编辑器，界面更简洁，自带 Agent 流",
+  "region": "global",
+  "account": "需要注册账号（有免费额度，Pro 收费）",
+  "free": "limited",
+  "order": 102,
+  "homepage": "https://windsurf.com",
+  "notice": "服务器在国外，注册和使用都需要国际网络。"
+}

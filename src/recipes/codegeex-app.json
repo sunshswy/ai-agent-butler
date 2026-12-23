@@ -1,0 +1,13 @@
+{
+  "id": "codegeex-app",
+  "type": "app",
+  "name": "CodeGeeX",
+  "icon": "🧠",
+  "vendor": "智谱",
+  "tagline": "智谱出品的 AI 编程助手插件，国内直连，免费",
+  "region": "cn",
+  "account": "智谱账号，免费",
+  "free": true,
+  "order": 108,
+  "homepage": "https://codegeex.cn"
+}

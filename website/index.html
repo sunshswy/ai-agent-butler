@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AI智能体管家：给 AI 小白的一键安装器。点一下按钮，把 AI 编程智能体装到能用，还能一键升级、卸载。不内置任何安装包，全部直达官方下载页。">
+  <title>AI智能体管家 — 给 AI 小白的一键安装器</title>
+  <style>
+    :root { --brand: #4b6bfb; --brand-dark: #3b56d6; --ink: #1d2438; --muted: #667089; --ok: #0f7b4d; --radius: 16px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; color: var(--ink); background: #f6f8ff; line-height: 1.6; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+    header.hero { background: linear-gradient(160deg, #eef2ff, #f6f8ff); padding: 56px 0 44px; text-align: center; }
+    .hero h1 { font-size: 34px; margin: 0 0 10px; }
+    .hero p.sub { color: var(--muted); font-size: 16px; margin: 0 auto 26px; max-width: 640px; }
+    .btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn { display: inline-block; padding: 13px 26px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 15px; }
+    .btn.primary { background: var(--brand); color: #fff; }
+    .btn.primary:hover { background: var(--brand-dark); }
+    .btn.ghost { background: #fff; color: var(--ink); border: 1px solid #d5dcec; }
+    .note { color: var(--muted); font-size: 12.5px; margin-top: 12px; }
+    section { padding: 36px 0; }
+    h2 { font-size: 24px; margin: 0 0 16px; }
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .feature { background: #fff; border-radius: var(--radius); padding: 18px; box-shadow: 0 2px 10px rgba(20,30,60,.06); }
+    .feature b { display: block; margin-bottom: 6px; }
+    .feature span { color: var(--muted); font-size: 13.5px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 10px rgba(20,30,60,.06); font-size: 14px; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #eef1f7; }
+    th { background: #f4f6ff; font-size: 13px; color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+    td a { color: var(--brand); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    .tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+    .t-cn { background: #eafaf0; color: #0f7b4d; }
+    .t-global { background: #fff3df; color: #9a5b00; }
+    .t-any { background: #eef1f7; color: #55607a; }
+    ol.steps { padding-left: 22px; }
+    ol.steps li { margin: 8px 0; }
+    .faq dt { font-weight: 700; margin-top: 14px; }
+    .faq dd { margin: 4px 0 0; color: var(--muted); }
+    .disclaimer { background: #fff; border-radius: var(--radius); padding: 16px 18px; color: var(--muted); font-size: 13px; }
+    footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 26px 0 40px; }
+    @media (max-width: 640px) { table { font-size: 12.5px; } th, td { padding: 8px 8px; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <h1>🛠️ AI智能体管家</h1>
+      <p class="sub">给 AI 小白的一键安装器：点一下按钮，把 AI 编程智能体装到能用。全程不用敲命令，缺什么、要什么账号、国内能不能用，卡片上都写清楚。</p>
+      <div class="btns">
+        <a class="btn primary" href="AI智能体管家-0.4.0-绿色版.exe">⬇️ 下载绿色版（推荐，免安装）</a>
+        <a class="btn ghost" href="AI智能体管家-0.4.0-安装包.exe">下载安装包</a>
+      </div>
+      <p class="note">Windows 10/11 · 约 74 MB · 绿色版单文件，拷到 U 盘就能给别人用 · macOS 版筹备中<br>第一次打开如出现「Windows 已保护你的电脑」：点「更多信息」→「仍要运行」（内测版未签名的正常提示，不是病毒）</p>
+    </div>
+  </header>
+
+  <section>
+    <div class="wrap">
+      <h2>它能帮你做什么</h2>
+      <div class="features">
+        <div class="feature"><b>🖱️ 一键安装</b><span>缺 Node.js 自动帮你装；走国内镜像，失败自动换官方源；中途弹授权窗口点"是"就行。</span></div>
+        <div class="feature"><b>⬆️ 一键升级</b><span>自动查每个已装智能体的最新版本，旧了卡片上直接出现"升级到 x.y.z"按钮。</span></div>
+        <div class="feature"><b>🗑️ 一键卸载</b><span>确认后自动卸载，卸完还会再验证一次确实卸干净了。</span></div>
+        <div class="feature"><b>🩺 电脑体检</b><span>装不上时自动检查网络、磁盘、Node，结果一键复制发给别人帮忙看。</span></div>
+        <div class="feature"><b>🖥️ 桌面软件导航</b><span>Cursor、Trae 等 AI 编辑器不内置安装包，一键直达官方下载页。</span></div>
+        <div class="feature"><b>🇨🇳 国内直连标注</b><span>哪些不用翻墙、要什么账号、有没有免费额度，全都标好，不用自己一个个试。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>支持的命令行智能体（14 个，管家一键装）</h2>
+      <table>
+        <tr><th>智能体</th><th>出品方</th><th>说明</th><th>网络</th><th>官方网站</th></tr>
+        <tr><td>Gemini CLI</td><td>Google</td><td>有免费额度，最适合入门</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://github.com/google-gemini/gemini-cli" target="_blank" rel="noopener">github.com/google-gemini/gemini-cli</a></td></tr>
+        <tr><td>Qwen Code</td><td>阿里通义</td><td>中文支持最好</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://github.com/QwenLM/qwen-code" target="_blank" rel="noopener">github.com/QwenLM/qwen-code</a></td></tr>
+        <tr><td>iFlow CLI</td><td>心流</td><td>装好登录就能用</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://github.com/iflow-ai/iflow-cli" target="_blank" rel="noopener">github.com/iflow-ai/iflow-cli</a></td></tr>
+        <tr><td>CodeBuddy Code</td><td>腾讯</td><td>中文友好</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://www.codebuddy.ai" target="_blank" rel="noopener">codebuddy.ai</a></td></tr>
+        <tr><td>Kimi Code</td><td>月之暗面</td><td>Windows 上需要先装 Git</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://www.kimi.com" target="_blank" rel="noopener">kimi.com</a></td></tr>
+        <tr><td>Qoder CLI 国内版</td><td>阿里</td><td>Qoder 的国内版</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://qoder.com" target="_blank" rel="noopener">qoder.com</a></td></tr>
+        <tr><td>Codex CLI</td><td>OpenAI</td><td>需 ChatGPT 订阅或 API Key</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://developers.openai.com/codex" target="_blank" rel="noopener">developers.openai.com/codex</a></td></tr>
+        <tr><td>Claude Code</td><td>Anthropic</td><td>需 Claude 订阅或 API Key</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://claude.com/product/claude-code" target="_blank" rel="noopener">claude.com/product/claude-code</a></td></tr>
+        <tr><td>GitHub Copilot CLI</td><td>GitHub</td><td>有免费档</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://github.com/github/copilot-cli" target="_blank" rel="noopener">github.com/github/copilot-cli</a></td></tr>
+        <tr><td>OpenCode</td><td>开源社区</td><td>自己选模型</td><td><span class="tag t-any">看接的模型</span></td><td><a href="https://opencode.ai" target="_blank" rel="noopener">opencode.ai</a></td></tr>
+        <tr><td>Cline CLI</td><td>Cline</td><td>VS Code 热门插件的命令行版</td><td><span class="tag t-any">看接的模型</span></td><td><a href="https://cline.bot" target="_blank" rel="noopener">cline.bot</a></td></tr>
+        <tr><td>Kilo Code CLI</td><td>Kilo Code</td><td>可以用 Kilo 额度或自己的 Key</td><td><span class="tag t-any">看接的模型</span></td><td><a href="https://kilo.ai" target="_blank" rel="noopener">kilo.ai</a></td></tr>
+        <tr><td>Auggie</td><td>Augment Code</td><td>擅长大型代码库</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://www.augmentcode.com" target="_blank" rel="noopener">augmentcode.com</a></td></tr>
+        <tr><td>OpenClaw</td><td>开源社区</td><td>个人 AI 助理，可接聊天软件</td><td><span class="tag t-any">看接的模型</span></td><td><a href="https://openclaw.ai" target="_blank" rel="noopener">openclaw.ai</a></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>AI 编程软件导航（9 个，直达官方下载页）</h2>
+      <p class="note" style="margin-top:-8px">管家不内置任何安装包：点下面的链接去官网下载，最新版、最安全。哪些国内直连都标好了。</p>
+      <table>
+        <tr><th>软件</th><th>出品方</th><th>说明</th><th>网络</th><th>官方网站</th></tr>
+        <tr><td>Trae 国内版</td><td>字节跳动</td><td>公测阶段免费，中文友好</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://www.trae.cn" target="_blank" rel="noopener">trae.cn</a></td></tr>
+        <tr><td>通义灵码</td><td>阿里云</td><td>装进 VS Code / JetBrains，个人免费</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://lingma.aliyun.com" target="_blank" rel="noopener">lingma.aliyun.com</a></td></tr>
+        <tr><td>CodeGeeX</td><td>智谱</td><td>AI 编程助手插件，免费</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://codegeex.cn" target="_blank" rel="noopener">codegeex.cn</a></td></tr>
+        <tr><td>AutoGLM</td><td>智谱</td><td>能自己操作浏览器的通用智能体，免费不限量</td><td><span class="tag t-cn">国内直连</span></td><td><a href="https://chatglm.cn" target="_blank" rel="noopener">chatglm.cn</a></td></tr>
+        <tr><td>Cursor</td><td>Anysphere</td><td>最火的 AI 代码编辑器</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://www.cursor.com" target="_blank" rel="noopener">cursor.com</a></td></tr>
+        <tr><td>Windsurf</td><td>Codeium</td><td>同类 AI 编辑器，界面简洁</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://windsurf.com" target="_blank" rel="noopener">windsurf.com</a></td></tr>
+        <tr><td>Qoder</td><td>阿里</td><td>AI 编程 IDE</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://qoder.com" target="_blank" rel="noopener">qoder.com</a></td></tr>
+        <tr><td>Kiro</td><td>AWS（亚马逊）</td><td>擅长规格驱动的 AI IDE</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://kiro.dev" target="_blank" rel="noopener">kiro.dev</a></td></tr>
+        <tr><td>Zed</td><td>Zed Industries</td><td>开源高性能编辑器</td><td><span class="tag t-global">需国际网络</span></td><td><a href="https://zed.dev" target="_blank" rel="noopener">zed.dev</a></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>怎么用（4 步）</h2>
+      <ol class="steps">
+        <li>下载上面的绿色版，双击打开（安全提示点"仍要运行"）</li>
+        <li>挑一张卡片点 <b>立即安装</b>——推荐新手从 Qwen Code 或 Gemini CLI 开始；中途弹窗点"是"</li>
+        <li>装完点 <b>登录</b>，跟着弹出的终端窗口提示做；然后点 <b>打开使用</b> 开聊</li>
+        <li>以后有新版本，卡片上会自己出现 <b>升级</b> 按钮；不想要了点 <b>卸载</b></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>常见问题</h2>
+      <dl class="faq">
+        <dt>是免费的吗？以后收费吗？</dt>
+        <dd>工具本身免费。我们的收入来自网站流量转化，不向用户收费。</dd>
+        <dt>会捆绑或偷偷装别的东西吗？</dt>
+        <dd>不会。管家不内置、不捆绑任何安装包：命令行智能体安装时从官方渠道（npm 官方源/国内镜像、各家官方安装脚本）下载；桌面软件只带你跳转官方下载页，由你自己决定下不下。</dd>
+        <dt>安装失败怎么办？</dt>
+        <dd>点失败提示里的「电脑体检」，会自动检查网络、磁盘、Node 等，把结果复制发给能帮你的人；大部分问题点「重试」就能解决。</dd>
+        <dt>有 Mac 版吗？</dt>
+        <dd>软件本身支持 macOS，安装包筹备中。</dd>
+        <dt>需要什么配置？</dt>
+        <dd>Windows 10/11；没有 Node.js 也没关系，工具会自动帮你装。建议预留 5 GB 以上磁盘空间。</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="disclaimer">
+        免责声明：AI智能体管家是一个开源免费的安装辅助工具，不内置、不修改、不转载任何第三方软件的安装包；所有软件均从各自官方渠道获取，最终版本与内容以官方页面为准。本站与所列软件的出品方无隶属关系，商标归各自所有者所有。本站推荐位如涉及商业合作，会明确标注。
+      </div>
+    </div>
+  </section>
+
+  <footer>AI智能体管家 · 内测版 · 给 AI 小白的一键安装器</footer>
+</body>
+</html>

@@ -18,6 +18,8 @@ const byId = (id) => agents.find((a) => a.id === id);
 // ---------- 卡片 ----------
 function actionsHTML(a) {
   const id = esc(a.id);
+  // 桌面软件导航卡：管家不安装、不卸载，只负责把用户带到官方下载页
+  if (a.type === 'app') return `<button class="btn primary big" data-act="home" data-id="${id}">⬇️ 打开官方下载页</button>`;
   switch (a.status) {
     case 'not_installed':
       return `<button class="btn primary big" data-act="install" data-id="${id}">立即安装</button>`;
@@ -41,6 +43,7 @@ function actionsHTML(a) {
 }
 
 function linksHTML(a) {
+  if (a.type === 'app') return ''; // 导航卡的按钮就是官网入口，下面不放重复链接
   const id = esc(a.id);
   const links = [`<a href="#" data-act="usage" data-id="${id}">怎么用</a>`];
   if (a.status === 'ready') {
@@ -54,7 +57,8 @@ function linksHTML(a) {
 }
 
 function cardHTML(a) {
-  const st = C.statusLabel(a);
+  const isApp = a.type === 'app';
+  const st = isApp ? { text: '官方下载', cls: 'st-app' } : C.statusLabel(a);
   const region = C.REGION[a.region] || C.REGION.any;
   const free = C.freeLabel(a.free);
   return `
@@ -66,7 +70,7 @@ function cardHTML(a) {
     <h2>${esc(a.name)}<span class="vendor">${esc(a.vendor)}</span></h2>
     <p class="tagline">${esc(a.tagline)}</p>
     <div class="tags">
-      <span class="diff ${a.difficulty === '入门' ? 'd-easy' : 'd-hard'}">${esc(a.difficulty)}</span>
+      ${isApp ? '' : `<span class="diff ${a.difficulty === '入门' ? 'd-easy' : 'd-hard'}">${esc(a.difficulty)}</span>`}
       <span class="tag ${region.cls}">${region.text}</span>
       ${free ? `<span class="tag ${free.cls}">${free.text}</span>` : ''}
     </div>
@@ -434,6 +438,10 @@ document.addEventListener('keydown', (e) => {
     if (i > -1) agents[i] = { ...agents[i], ...st };
     render();
     if (panelId === st.id && live[panelId] && live[panelId].phase === 'success') renderPanel();
+  });
+  // 远程配方目录拉取成功后整体替换（网站上新智能体不用等软件发版）
+  window.butler.onCatalogReplaced?.((list) => {
+    if (Array.isArray(list) && list.length) { agents = list; render(); }
   });
   window.butler.onProgress(onProgress);
 })();

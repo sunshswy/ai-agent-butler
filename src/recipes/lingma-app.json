@@ -1,0 +1,13 @@
+{
+  "id": "lingma-app",
+  "type": "app",
+  "name": "通义灵码",
+  "icon": "🐦",
+  "vendor": "阿里云",
+  "tagline": "阿里云出品的 AI 编程助手，装进 VS Code / JetBrains 里用，国内直连",
+  "region": "cn",
+  "account": "阿里云账号，个人使用免费",
+  "free": true,
+  "order": 107,
+  "homepage": "https://lingma.aliyun.com"
+}

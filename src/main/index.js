@@ -7,6 +7,7 @@ const path = require('path');
 const { loadRecipes, extraDirsFor, launchCommand, uninstallStepsFor, latestSourceFor } = require('./engine/recipes');
 const { runInstall, runUninstall, InstallError } = require('./engine/executor');
 const { isNewer } = require('./engine/nodeversion');
+const { parseRemoteCatalog } = require('./engine/catalog-remote');
 const detector = require('./engine/detector');
 const { createLogger } = require('./engine/logger');
 const { openTerminal, ensureWorkspace } = require('./engine/terminal');
@@ -16,7 +17,11 @@ let win = null;
 let busyId = null;            // 同一时间只允许一个安装任务，避免互相踩 npm 全局目录
 let currentAbort = null;      // 正在安装的任务的取消控制器
 
-const recipes = loadRecipes(path.join(__dirname, '..', 'recipes'));
+// 远程配方目录：网站部署后把正式地址填在这里（也可用环境变量 BUTLER_CATALOG_URL 覆盖）。
+// 上新智能体、改下载地址只需改网站上的目录文件，不用重新发版。
+const REMOTE_CATALOG_URL = process.env.BUTLER_CATALOG_URL || '';
+
+let recipes = loadRecipes(path.join(__dirname, '..', 'recipes'));
 const states = {};            // id -> { status, version?, error?, login? }
 const platKey = () => (process.platform === 'darwin' ? 'mac' : 'win');
 
@@ -76,10 +81,11 @@ function setState(id, patch) {
 }
 
 function publicRecipe(r) {
+  const isApp = r.type === 'app'; // 导航卡没有 verify/launch，不能用 launchCommand
   return {
-    id: r.id, name: r.name, icon: r.icon || '📦', vendor: r.vendor || '', tagline: r.tagline,
-    difficulty: r.difficulty, region: r.region, account: r.account, free: r.free === undefined ? null : r.free,
-    featured: !!r.featured, homepage: r.homepage || '', launch: launchCommand(r),
+    id: r.id, type: r.type || 'cli', name: r.name, icon: r.icon || '📦', vendor: r.vendor || '', tagline: r.tagline,
+    difficulty: isApp ? null : r.difficulty, region: r.region, account: r.account, free: r.free === undefined ? null : r.free,
+    featured: !!r.featured, homepage: r.homepage || '', launch: isApp ? '' : launchCommand(r),
     loginCommand: r.postInstall ? r.postInstall.command : null,
     loginGuide: r.postInstall ? r.postInstall.guide : '',
     hasLoginCheck: !!(r.loginCheck && r.loginCheck.command),
@@ -111,11 +117,27 @@ async function checkLatest(recipe) {
   } catch { return null; }
 }
 
+// 拉远程配方目录：成功则整体替换内置目录并通知界面重渲染；失败静默回退内置（网络差不能让软件打不开）
+async function refreshFromRemoteCatalog() {
+  if (!REMOTE_CATALOG_URL) return;
+  try {
+    const text = await getNet().fetchText(REMOTE_CATALOG_URL, { timeoutMs: 8000 });
+    const parsed = parseRemoteCatalog(text);
+    if (!parsed) throw new Error('远程目录格式不合法，已忽略');
+    recipes = [...parsed.recipes, ...parsed.apps];
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('agents:catalog-replaced', recipes.map(publicRecipe));
+      detectAll();
+    }
+  } catch { /* 静默：内置目录继续可用 */ }
+}
+
 async function detectAll() {
   const allDirs = recipes.flatMap((r) => extraDirsFor(r, process.platform));
   const installed = [];
   for (const r of recipes) {
     if (!states[r.id]) states[r.id] = { status: 'checking', login: 'unknown', update: null };
+    if (r.type === 'app') { setState(r.id, { status: 'not_installed' }); continue; } // 导航卡没有安装状态可检测
     try {
       const d = await detector.detectAgent(r, { extraDirs: allDirs });
       if (d.installed) {
@@ -161,6 +183,12 @@ function busyInfo() {
 
 ipcMain.handle('agents:install', async (e, id) => {
   const r = recipes.find((x) => x.id === id);
+  // 桌面软件导航卡不在管家安装：这是防 API 误用的兜底，界面上根本没有安装按钮
+  if (r && r.type === 'app') {
+    const info = { title: '这个不用在管家里面装', detail: '桌面软件通过管家装不了：点卡片上的“打开官方下载页”去官网下载就行。', canRetry: false };
+    if (win && !win.isDestroyed()) win.webContents.send('install:progress', { id, type: 'install-failed', error: info });
+    return { ok: false, reason: 'app-type' };
+  }
   // 手快连点两下"立即安装"：第二个请求直接当成功忽略，不能报"正在安装别的"把面板闪成失败
   if (busyId === id) return { ok: true, already: true };
   if (busyId || !r) {
@@ -214,6 +242,11 @@ ipcMain.handle('agents:install', async (e, id) => {
 // 卸载：和安装共用"同一时间只做一个任务"的锁和取消控制器
 ipcMain.handle('agents:uninstall', async (e, id) => {
   const r = recipes.find((x) => x.id === id);
+  if (r && r.type === 'app') {
+    const info = { title: '桌面软件不用管家卸载', detail: '导航卡只是带你去官网，软件本身没经过管家，请用系统“设置 → 应用”或软件自带的卸载程序。', canRetry: false };
+    if (win && !win.isDestroyed()) win.webContents.send('install:progress', { id, type: 'uninstall-failed', error: info });
+    return { ok: false, reason: 'app-type' };
+  }
   if (busyId === id) return { ok: true, already: true };
   if (busyId || !r) {
     const err = busyId ? busyInfo() : { title: '没有这个智能体', detail: '', canRetry: false };
@@ -328,6 +361,7 @@ ipcMain.handle('app:diagnose', async () => {
 app.whenReady().then(() => {
   createWindow();
   detectAll();
+  refreshFromRemoteCatalog();
 });
 // 关窗口时如果还在安装，杀掉整棵进程树，不留孤儿 npm
 app.on('before-quit', () => { if (currentAbort) currentAbort.abort(); });

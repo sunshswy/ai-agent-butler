@@ -1,0 +1,14 @@
+{
+  "id": "qoder-app",
+  "type": "app",
+  "name": "Qoder",
+  "icon": "🔷",
+  "vendor": "阿里",
+  "tagline": "阿里的 AI 编程 IDE，和 Qoder CLI 是一家，界面引导做得好",
+  "region": "global",
+  "account": "需要注册账号（有免费额度）",
+  "free": "limited",
+  "order": 104,
+  "homepage": "https://qoder.com",
+  "notice": "服务器在国外，注册和使用都需要国际网络。"
+}

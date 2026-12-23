@@ -1,0 +1,14 @@
+{
+  "id": "kiro-app",
+  "type": "app",
+  "name": "Kiro",
+  "icon": "🛩️",
+  "vendor": "AWS（亚马逊）",
+  "tagline": "亚马逊出品的 AI IDE，擅长把需求拆成规格再动手",
+  "region": "global",
+  "account": "需要注册账号（预览期有免费额度）",
+  "free": "limited",
+  "order": 105,
+  "homepage": "https://kiro.dev",
+  "notice": "服务器在国外，注册和使用都需要国际网络。"
+}

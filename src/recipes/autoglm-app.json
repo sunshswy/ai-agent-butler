@@ -1,0 +1,14 @@
+{
+  "id": "autoglm-app",
+  "type": "app",
+  "name": "AutoGLM",
+  "icon": "🌀",
+  "vendor": "智谱",
+  "tagline": "智谱出品的通用智能体，能自己操作浏览器帮你查资料、办事情",
+  "region": "cn",
+  "account": "智谱账号，免费不限量",
+  "free": true,
+  "order": 109,
+  "homepage": "https://chatglm.cn",
+  "notice": "在智谱清言网页版直接能用，官网右上角也能下载桌面客户端和浏览器插件。"
+}

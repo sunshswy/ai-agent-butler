@@ -1,0 +1,14 @@
+{
+  "id": "zed-app",
+  "type": "app",
+  "name": "Zed",
+  "icon": "🦓",
+  "vendor": "Zed Industries（开源）",
+  "tagline": "开源高性能编辑器，启动快，内置 AI 助手",
+  "region": "global",
+  "account": "编辑器免费开源，AI 功能需要登录",
+  "free": true,
+  "order": 106,
+  "homepage": "https://zed.dev",
+  "notice": "服务器在国外，注册和使用都需要国际网络。"
+}

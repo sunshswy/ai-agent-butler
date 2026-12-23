@@ -18,6 +18,13 @@ test('筛选：国内直连只留 cn', () => {
   assert.deepEqual(C.filterAgents(list, { chip: 'cn' }).map((a) => a.id), ['qwen']);
 });
 
+test('筛选：桌面软件只留 type=app 的导航卡', () => {
+  const withApp = [...list, { ...agent({ id: 'cursor-app' }), type: 'app' }];
+  assert.deepEqual(C.filterAgents(withApp, { chip: 'desktop' }).map((a) => a.id), ['cursor-app']);
+  assert.deepEqual(C.filterAgents(withApp, { chip: 'installed' }).map((a) => a.id), ['claw'], '导航卡不算已安装');
+  assert.ok(C.CHIPS.some((c) => c.id === 'desktop'), '界面上要有桌面软件筛选按钮');
+});
+
 test('筛选：有免费额度包含 true 和 limited，不含 false 和未知', () => {
   const withLimited = [...list, agent({ id: 'droid', free: 'limited' })];
   assert.deepEqual(C.filterAgents(withLimited, { chip: 'free' }).map((a) => a.id), ['qwen', 'gemini', 'droid']);

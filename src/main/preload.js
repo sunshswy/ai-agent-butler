@@ -16,4 +16,5 @@ contextBridge.exposeInMainWorld('butler', {
   copyText: (text) => ipcRenderer.invoke('app:copy', text),
   onProgress: (cb) => ipcRenderer.on('install:progress', (e, ev) => cb(ev)),
   onState: (cb) => ipcRenderer.on('agents:state', (e, st) => cb(st)),
+  onCatalogReplaced: (cb) => ipcRenderer.on('agents:catalog-replaced', (e, list) => cb(list)),
 });

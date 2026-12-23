@@ -16,6 +16,7 @@
     { id: 'easy', text: '新手入门' },
     { id: 'cn', text: '国内直连' },
     { id: 'free', text: '有免费额度' },
+    { id: 'desktop', text: '🖥️ 桌面软件' },
     { id: 'installed', text: '已安装' },
   ];
 
@@ -34,6 +35,7 @@
       case 'easy': return a.difficulty === '入门';
       case 'cn': return a.region === 'cn';
       case 'free': return isFree(a);
+      case 'desktop': return a.type === 'app';
       case 'installed': return a.status === 'ready';
       default: return true;
     }

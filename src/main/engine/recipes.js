@@ -55,12 +55,25 @@ function validateSteps(steps, at, errs) {
 function validateRecipe(r) {
   const errs = [];
   const need = (v, name) => { if (!v) errs.push(`缺少 ${name}`); };
+  const type = r.type === undefined ? 'cli' : r.type;
   if (!r.id || !/^[a-z0-9-]+$/.test(r.id)) errs.push('缺少合法的 id（小写字母数字连字符）');
+  if (type !== 'cli' && type !== 'app') { errs.push('type 必须是 cli（命令行智能体）或 app（桌面软件导航卡）'); return errs; }
   need(r.name, 'name');
   need(r.tagline, 'tagline');
-  if (!DIFFICULTIES.includes(r.difficulty)) errs.push('difficulty 必须是 入门 或 进阶');
   if (!REGIONS.includes(r.region)) errs.push('region 必须是 cn（国内直连）/ global（需要国际网络）/ any（取决于接的模型）');
   need(r.account, 'account（需要什么账号，给小白看的一句人话）');
+  if (type === 'app') {
+    // 桌面软件导航卡：管家只负责"导到官网"，不负责安装，所以不需要 deps/install/verify
+    need(r.vendor, 'vendor（厂商名）');
+    need(r.homepage, 'homepage（官方下载页，必须是 https）');
+    if (r.homepage && !isHttps(r.homepage)) errs.push('homepage 必须 https');
+    if (r.free !== undefined && ![true, false, 'limited'].includes(r.free)) errs.push('free 必须是 true / limited / false');
+    if (r.notice !== undefined && typeof r.notice !== 'string') errs.push('notice 必须是字符串');
+    if (r.order !== undefined && !Number.isInteger(r.order)) errs.push('order 必须是整数');
+    if (r.featured !== undefined && typeof r.featured !== 'boolean') errs.push('featured 必须是布尔值');
+    return errs;
+  }
+  if (!DIFFICULTIES.includes(r.difficulty)) errs.push('difficulty 必须是 入门 或 进阶');
   // 注意 steps 必须非空：空数组的 every() 恒为 true，会漏掉"装完怎么用"一条都没写的情况
   if (!(r.usage && Array.isArray(r.usage.steps) && r.usage.steps.length && r.usage.steps.every((s) => typeof s === 'string' && s.trim()))) errs.push('usage.steps 至少要有一条装完怎么用的说明');
   if (!Array.isArray(r.deps)) errs.push('deps 必须是数组');
@@ -137,7 +150,7 @@ function launchCommand(recipe) {
 // 卸载步骤：配方显式写了就用它；否则对每个 npm-global 步骤自动做 npm uninstall -g
 function uninstallStepsFor(recipe, platform) {
   const key = platform === 'darwin' ? 'mac' : 'win';
-  if (!recipe) return null;
+  if (!recipe || recipe.type === 'app') return null; // 桌面软件导航卡没有安装步骤，也就无从卸载
   if (recipe.uninstall) return Array.isArray(recipe.uninstall[key]) ? recipe.uninstall[key] : null;
   const steps = [];
   for (const s of (recipe.install && recipe.install[key]) || []) {
@@ -146,9 +159,10 @@ function uninstallStepsFor(recipe, platform) {
   return steps.length ? steps : null;
 }
 
-// 查最新版从哪来：配方写了 latestUrl 就取那个地址的纯文本版本号；否则用 npm-global 的包名查 npm 注册表
+// 查最新版从哪来：配方写了 latestUrl 就取那个地址的纯文本版本号；否则用 npm-global 的包名查 npm 注册表。
+// 桌面软件导航卡没有安装步骤，也就没有版本可查
 function latestSourceFor(recipe, platform) {
-  if (!recipe) return null;
+  if (!recipe || recipe.type === 'app') return null;
   if (recipe.latestUrl) return { type: 'text', url: recipe.latestUrl };
   const key = platform === 'darwin' ? 'mac' : 'win';
   const step = ((recipe.install && recipe.install[key]) || []).find((s) => s.kind === 'npm-global' && s.package);

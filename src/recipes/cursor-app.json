@@ -1,0 +1,14 @@
+{
+  "id": "cursor-app",
+  "type": "app",
+  "name": "Cursor",
+  "icon": "📝",
+  "vendor": "Anysphere",
+  "tagline": "最火的 AI 代码编辑器，基于 VS Code，插件生态最全",
+  "region": "global",
+  "account": "需要注册账号（免费档每天有少量请求，Pro 收费）",
+  "free": "limited",
+  "order": 101,
+  "homepage": "https://www.cursor.com",
+  "notice": "服务器在国外，注册和使用都需要国际网络。"
+}

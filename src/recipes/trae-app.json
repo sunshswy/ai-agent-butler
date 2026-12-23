@@ -1,0 +1,13 @@
+{
+  "id": "trae-app",
+  "type": "app",
+  "name": "Trae 国内版",
+  "icon": "🎯",
+  "vendor": "字节跳动",
+  "tagline": "字节出品的 AI 编辑器，国内直连，中文友好",
+  "region": "cn",
+  "account": "手机号注册即可，公测阶段免费",
+  "free": true,
+  "order": 103,
+  "homepage": "https://www.trae.cn"
+}
