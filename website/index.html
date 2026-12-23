@@ -49,6 +49,14 @@
     .t-free { background: #e6f6f8; color: #0b7285; }
     .t-pay { background: #fdeaea; color: #a33a3a; }
     .t-ads { background: #f3e8ff; color: #6b46c1; }
+
+    /* 福利推广卡（联盟合作，带推广标注） */
+    .gift-card { background: #fff; border-radius: var(--radius); box-shadow: 0 2px 10px rgba(20,30,60,.06); padding: 22px 20px; max-width: 720px; margin: 0 auto; position: relative; }
+    .gift-badge { position: absolute; top: 14px; right: 14px; font-size: 11px; font-weight: 700; color: #6b46c1; background: #f3e8ff; padding: 2px 9px; border-radius: 999px; }
+    .gift-title { font-size: 16.5px; font-weight: 700; margin-bottom: 6px; }
+    .gift-text { color: var(--muted); font-size: 13.5px; margin-bottom: 14px; }
+    .gift-btn { display: inline-block; padding: 10px 22px; border-radius: 10px; background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; text-decoration: none; }
+    .gift-btn:hover { background: var(--brand-dark); }
     .d-account { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
     .d-foot { margin-top: auto; display: flex; align-items: center; gap: 8px; }
     .d-link { display: inline-block; padding: 8px 16px; border-radius: 10px; background: #eef2ff; color: var(--brand-dark); font-weight: 700; font-size: 13px; text-decoration: none; }
@@ -164,6 +172,17 @@
           扫不了码？在微信里<b>搜索公众号：huazi-sw</b><br>
           更新通知 · 使用技巧 · AI 实战教程，都在公众号发布
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="gift-card">
+        <span class="gift-badge">推广</span>
+        <div class="gift-title">🎁 福利：注册智谱开放平台，你我各得 2000 万 Tokens</div>
+        <div class="gift-text">用下面的链接注册智谱 BigModel 开放平台并完成实名认证，你和我都能获得 2000 万 GLM-5.3-Flash Tokens 邀请奖励——ZCode、CodeGeeX、AutoGLM 这些智谱家的工具都用得上。</div>
+        <a class="gift-btn" href="https://www.bigmodel.cn/invite?icode=Q1glmVWt%2BAAvuOgdQFXwveZLO2QH3C0EBTSr%2BArzMw4%3D" target="_blank" rel="noopener">去注册领取 ↗</a>
       </div>
     </div>
   </section>
