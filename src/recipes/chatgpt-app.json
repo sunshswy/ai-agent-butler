@@ -1,0 +1,14 @@
+{
+  "id": "chatgpt-app",
+  "type": "app",
+  "name": "ChatGPT 桌面版",
+  "icon": "💬",
+  "vendor": "OpenAI",
+  "tagline": "OpenAI 官方的 AI 助手桌面版",
+  "region": "global",
+  "account": "ChatGPT 账号（有免费档，Plus 收费）",
+  "free": "limited",
+  "order": 94,
+  "homepage": "https://chatgpt.com/download",
+  "notice": "服务器在国外，注册和使用都需要国际网络。"
+}

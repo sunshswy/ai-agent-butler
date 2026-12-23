@@ -1,0 +1,14 @@
+{
+  "id": "claude-app",
+  "type": "app",
+  "name": "Claude 桌面版",
+  "icon": "✴️",
+  "vendor": "Anthropic",
+  "tagline": "Anthropic 官方的 AI 助手桌面版",
+  "region": "global",
+  "account": "Claude 账号（Pro / Max 订阅）",
+  "free": false,
+  "order": 95,
+  "homepage": "https://claude.com/download",
+  "notice": "服务器在国外，注册和使用都需要国际网络。"
+}

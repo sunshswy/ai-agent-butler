@@ -1,0 +1,14 @@
+{
+  "id": "grok-app",
+  "type": "app",
+  "name": "Grok 桌面版",
+  "icon": "🌌",
+  "vendor": "xAI（马斯克）",
+  "tagline": "马斯克 xAI 的官方 AI 助手，桌面版能答问题、看网页、生图",
+  "region": "global",
+  "account": "X / Grok 账号（有免费档，SuperGrok 收费）",
+  "free": "limited",
+  "order": 93,
+  "homepage": "https://grok.com/product/bot",
+  "notice": "服务器在国外，注册和使用都需要国际网络。"
+}

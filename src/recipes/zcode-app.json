@@ -1,0 +1,12 @@
+{
+  "id": "zcode-app",
+  "type": "app",
+  "name": "ZCode",
+  "icon": "🧬",
+  "vendor": "智谱 Z.ai",
+  "tagline": "智谱官方的 GLM 编程 Agent 桌面版，写代码、改项目、跑终端一条龙",
+  "region": "cn",
+  "account": "智谱账号（配合 GLM 包月套餐使用）",
+  "order": 91,
+  "homepage": "https://zcode.z.ai"
+}

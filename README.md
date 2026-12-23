@@ -23,7 +23,7 @@
 | Auggie | Augment Code | 进阶 | 需要国际网络 |
 | OpenClaw | 个人 AI 助理 | 进阶 | 看接的模型 |
 
-**AI 编程软件导航（9 个，一键直达官方下载页，管家不代装）**：Trae 国内版、通义灵码、CodeGeeX、AutoGLM（以上国内直连）；Cursor、Windsurf、Qoder、Kiro、Zed（需国际网络）。管家不内置任何安装包，全部带你跳官网下载最新版。
+**AI 软件导航（14 个，一键直达官方下载页，管家不代装、只收大厂官方产品）**：智谱 ZCode、腾讯 WorkBuddy、智谱 AutoGLM、字节 Trae 国内版、阿里通义灵码、智谱 CodeGeeX（以上国内直连）；xAI Grok、OpenAI ChatGPT、Anthropic Claude、Cursor、Windsurf、阿里 Qoder、AWS Kiro、Zed（需国际网络）。管家不内置任何安装包，全部带你跳官网下载最新版。
 
 ⭐ 推荐新手从这两个开始。每张卡片上都写明了要什么账号、国内能不能用、装完怎么用。
 

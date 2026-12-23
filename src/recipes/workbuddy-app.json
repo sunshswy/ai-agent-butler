@@ -1,0 +1,12 @@
+{
+  "id": "workbuddy-app",
+  "type": "app",
+  "name": "WorkBuddy",
+  "icon": "💼",
+  "vendor": "腾讯",
+  "tagline": "腾讯的桌面 AI 办公智能体：把文档变成报告、表格、幻灯片",
+  "region": "cn",
+  "account": "腾讯账号",
+  "order": 92,
+  "homepage": "https://workbuddy.cn"
+}

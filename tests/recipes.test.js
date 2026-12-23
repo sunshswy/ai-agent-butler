@@ -11,6 +11,7 @@ const EXPECTED_CLI = [
   'codex-cli', 'copilot-cli', 'claude-code', 'opencode', 'cline-cli', 'kilo-cli', 'auggie', 'openclaw',
 ];
 const EXPECTED_APPS = [
+  'zcode-app', 'workbuddy-app', 'grok-app', 'chatgpt-app', 'claude-app',
   'cursor-app', 'windsurf-app', 'trae-app', 'qoder-app', 'kiro-app', 'zed-app', 'lingma-app', 'codegeex-app', 'autoglm-app',
 ];
 
