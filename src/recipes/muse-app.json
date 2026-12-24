@@ -1,0 +1,14 @@
+{
+  "id": "muse-app",
+  "type": "app",
+  "name": "Muse",
+  "icon": "🌠",
+  "vendor": "Meta",
+  "tagline": "Meta 官方个人 AI Agent，跑在专属云电脑上帮你管日程、邮件、行程和文件，免费档每周 1 亿 Token",
+  "region": "global",
+  "account": "注册 Muse 账号（免费档每周 1 亿 Token，邀好友双方各得 10 亿）",
+  "free": true,
+  "order": 97,
+  "homepage": "https://muse.ai",
+  "notice": "Meta 的服务在国外，注册和使用都需要国际网络。"
+}

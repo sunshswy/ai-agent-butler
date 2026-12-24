@@ -1,0 +1,14 @@
+{
+  "id": "antigravity-app",
+  "type": "app",
+  "name": "Antigravity",
+  "icon": "🚀",
+  "vendor": "Google",
+  "tagline": "谷歌官方的 Agent 优先开发平台：你定目标，Agent 自己规划、执行、交付产物，还能操作浏览器",
+  "region": "global",
+  "account": "Google 账号（订阅制）",
+  "free": false,
+  "order": 98,
+  "homepage": "https://antigravity.google",
+  "notice": "Google 的服务在国外，注册和使用都需要国际网络。"
+}

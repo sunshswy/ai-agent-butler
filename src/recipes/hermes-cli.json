@@ -1,0 +1,53 @@
+{
+  "id": "hermes-cli",
+  "name": "Hermes Agent",
+  "icon": "🪐",
+  "vendor": "Nous Research",
+  "tagline": "开源免费的自进化 AI Agent，会自己攒技能、跨会话记事，能接 300+ 模型",
+  "difficulty": "进阶",
+  "region": "any",
+  "account": "自备任意模型 API Key，或用 Nous Portal 一键接入（300+ 模型）",
+  "free": true,
+  "order": 65,
+  "homepage": "https://github.com/NousResearch/hermes-agent",
+  "deps": [],
+  "install": {
+    "win": [
+      {
+        "kind": "script-run",
+        "label": "运行 Hermes 官方安装脚本（约 2-4 分钟）",
+        "command": "iex (irm https://hermesagent.com/install.ps1)",
+        "preflightUrl": "https://hermesagent.com/install.ps1"
+      }
+    ],
+    "mac": [
+      {
+        "kind": "script-run",
+        "label": "运行 Hermes 官方安装脚本（约 2-4 分钟）",
+        "command": "curl -fsSL https://hermesagent.com/install.sh | bash",
+        "preflightUrl": "https://hermesagent.com/install.sh"
+      }
+    ]
+  },
+  "verify": { "command": "hermes --version" },
+  "launch": "hermes",
+  "postInstall": {
+    "command": "hermes setup",
+    "guide": "弹出终端后跟着配置向导走：推荐选 Nous Portal 一键接入 300+ 模型，或填你自己的 API Key"
+  },
+  "usage": {
+    "steps": [
+      "点「打开使用」，弹出的终端就是 Hermes",
+      "第一次运行输入 hermes setup，跟着向导配置模型（推荐 Nous Portal 一键接入）",
+      "配好后直接打字派任务，它会自己规划、执行、沉淀技能"
+    ]
+  },
+  "extraPath": {
+    "win": ["~/AppData/Local/hermes", "~/AppData/Local/hermes/bin"],
+    "mac": ["~/.hermes", "~/.hermes/bin"]
+  },
+  "uninstall": {
+    "win": [{ "kind": "remove-dir", "label": "删除 Hermes 安装目录", "paths": ["~/AppData/Local/hermes"] }],
+    "mac": [{ "kind": "remove-dir", "label": "删除 Hermes 安装目录", "paths": ["~/.hermes"] }]
+  }
+}

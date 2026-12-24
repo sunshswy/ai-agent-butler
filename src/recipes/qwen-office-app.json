@@ -1,0 +1,12 @@
+{
+  "id": "qwen-office-app",
+  "type": "app",
+  "name": "千问办公",
+  "icon": "📒",
+  "vendor": "阿里",
+  "tagline": "别被名字骗了：阿里千问的 AI 办公智能体，底层是 Qwen4-Max 旗舰模型，做 PPT、文档、数据分析都在行",
+  "region": "cn",
+  "account": "阿里/千问账号（千问办公为付费功能）",
+  "order": 99,
+  "homepage": "https://qianwen.aliyun.com"
+}

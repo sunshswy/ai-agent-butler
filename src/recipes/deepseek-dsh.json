@@ -1,0 +1,36 @@
+{
+  "id": "deepseek-dsh",
+  "name": "DeepSeek Harness",
+  "icon": "🐋",
+  "vendor": "DeepSeek",
+  "tagline": "DeepSeek 官方开源 Agent 框架（MIT），低成本 API + 可插拔工具，启动一个本地网页界面就能派活",
+  "difficulty": "进阶",
+  "region": "any",
+  "account": "DeepSeek 开放平台 API Key（API 价格便宜）",
+  "free": true,
+  "order": 68,
+  "homepage": "https://github.com/deepseek-ai",
+  "notice": "目前是开发者预览版（0.3.0-rc）。它对 Node 版本要求很特别（24.22+ 或 26.13+），不满足时管家会自动帮你升级 Node。",
+  "deps": [{ "type": "node", "anyOf": [{ "min": "24.22.3" }, { "min": "26.13.1" }] }],
+  "install": {
+    "win": [
+      { "kind": "npm-global", "label": "安装 DeepSeek Harness（约 2-4 分钟）", "package": "@deepseek-ai/dsh" }
+    ],
+    "mac": [
+      { "kind": "npm-global", "label": "安装 DeepSeek Harness（约 2-4 分钟）", "package": "@deepseek-ai/dsh" }
+    ]
+  },
+  "verify": { "command": "dsh --version" },
+  "launch": "dsh",
+  "postInstall": {
+    "command": "dsh",
+    "guide": "弹出终端后 dsh 会启动一个本地网页界面，按提示填入 DeepSeek API Key 就能开始派任务"
+  },
+  "usage": {
+    "steps": [
+      "点「打开使用」，dsh 会自动启动一个本地网页界面",
+      "第一次用按提示填入 DeepSeek API Key（在 deepseek 平台获取）",
+      "在网页里直接派任务，它会自己规划步骤、调用工具执行"
+    ]
+  }
+}

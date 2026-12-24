@@ -9,10 +9,12 @@ const RECIPE_DIR = path.join(__dirname, '..', 'src', 'recipes');
 const EXPECTED_CLI = [
   'gemini-cli', 'qwen-code', 'iflow-cli', 'codebuddy-code', 'kimi-code', 'qoder-cn',
   'codex-cli', 'copilot-cli', 'claude-code', 'opencode', 'cline-cli', 'kilo-cli', 'auggie', 'openclaw',
+  'hermes-cli', 'deepseek-dsh',
 ];
 const EXPECTED_APPS = [
   'zcode-app', 'workbuddy-app', 'grok-app', 'chatgpt-app', 'claude-app', 'doubao-app',
   'cursor-app', 'windsurf-app', 'trae-app', 'qoder-app', 'kiro-app', 'zed-app', 'lingma-app', 'codegeex-app', 'autoglm-app',
+  'muse-app', 'antigravity-app', 'qwen-office-app',
 ];
 
 const good = {
@@ -145,11 +147,16 @@ test('真实配方：命令里不能有双引号（Windows cmd 包装的已知�
   }
 });
 
-test('真实配方：每个命令行智能体都能卸载；除脚本安装的 Kimi 外最新版都从 npm 注册表查', () => {
+test('真实配方：npm 安装的智能体都能卸载；除脚本安装的外最新版都从 npm 注册表查', () => {
   const cli = loadRecipes(RECIPE_DIR).filter((r) => (r.type || 'cli') === 'cli');
   for (const r of cli) {
     assert.ok(uninstallStepsFor(r, 'win32').length && uninstallStepsFor(r, 'darwin').length, `${r.id} 缺卸载步骤`);
     const src = latestSourceFor(r, 'win32');
+    if (r.id === 'hermes-cli') {
+      // 脚本安装且官方无版本查询端点 → 不做更新检测（设计内）
+      assert.equal(src, null, 'hermes-cli 无 latestUrl 时应返回 null');
+      continue;
+    }
     assert.ok(src, `${r.id} 查不到最新版来源`);
     if (r.id === 'kimi-code') assert.deepEqual(src, { type: 'text', url: 'https://code.kimi.com/kimi-code/latest' });
     else assert.equal(src.type, 'npm', r.id);
