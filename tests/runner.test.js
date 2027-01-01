@@ -3,6 +3,9 @@ const assert = require('node:assert');
 const { runCommand, buildEnv, knownDirs, expandHome, quoteJoin, decodeBuf, killTree } = require('../src/main/engine/runner');
 
 const isWin = process.platform === 'win32';
+// Windows 路径断言（path.join 的分隔符跟随当前系统，只能在 Windows 上验证）
+const winTest = (name, fn) => test(name, { skip: !isWin && '仅 Windows' }, fn);
+const macTest = (name, fn) => test(name, { skip: isWin && '仅 macOS/Linux' }, fn);
 
 test('跑真实 node 命令捕获 stdout', async () => {
   const r = await runCommand('node', ['-e', 'console.log(1+1)']);
@@ -34,7 +37,7 @@ test('命令不存在：Windows 走 cmd 包装，拿到的是非 0 退出码', {
   assert.ok(/not recognized|不是内部或外部命令|无法将/i.test(r.stderr + r.stdout));
 });
 
-test('knownDirs：Windows / mac 的常见安装目录', () => {
+winTest('knownDirs：Windows 的常见安装目录', () => {
   const win = knownDirs('win32', 'C:\\Users\\t');
   assert.ok(win.includes('C:\\Program Files\\nodejs'));
   assert.ok(win.includes('C:\\Users\\t\\AppData\\Roaming\\npm'));
@@ -42,15 +45,24 @@ test('knownDirs：Windows / mac 的常见安装目录', () => {
   // 刚装完 Git for Windows 的用户不用重启工具，重试就能找到 git
   assert.ok(win.includes('C:\\Program Files\\Git\\cmd'));
   assert.ok(win.includes('C:\\Users\\t\\AppData\\Local\\Programs\\Git\\cmd'));
-  const mac = knownDirs('darwin', '/Users/t');
-  assert.ok(mac.includes('/opt/homebrew/bin') && mac.includes('/usr/local/bin') && mac.includes('/Users/t/.local/bin'));
 });
 
-test('expandHome：~ 按目标主目录展开', () => {
+macTest('knownDirs：mac/Linux 的常见安装目录', () => {
+  const mac = knownDirs('darwin', '/Users/t');
+  assert.ok(mac.includes('/usr/local/bin') && mac.includes('/opt/homebrew/bin') && mac.includes('/Users/t/.local/bin'));
+});
+
+winTest('expandHome：Windows 主目录按反斜杠展开', () => {
   assert.equal(expandHome('~', 'C:\\Users\\t'), 'C:\\Users\\t');
   assert.equal(expandHome('~/.kimi-code/bin', 'C:\\Users\\t'), 'C:\\Users\\t\\.kimi-code\\bin');
-  assert.equal(expandHome('~/bin', '/Users/t'), '/Users/t/bin');
   assert.equal(expandHome('D:\\tools', 'C:\\Users\\t'), 'D:\\tools');
+});
+
+macTest('expandHome：mac/Linux 主目录按正斜杠展开', () => {
+  assert.equal(expandHome('~', '/Users/t'), '/Users/t');
+  assert.equal(expandHome('~/.kimi-code/bin', '/Users/t'), '/Users/t/.kimi-code/bin');
+  assert.equal(expandHome('~/bin', '/Users/t'), '/Users/t/bin');
+  assert.equal(expandHome('/opt/tools', '/Users/t'), '/opt/tools');
 });
 
 test('buildEnv：PATH = 原 PATH + 已知目录 + 配方的额外目录', () => {
