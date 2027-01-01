@@ -16,7 +16,7 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm test
-      - run: npx electron-builder --mac dmg --publish never
+      - run: npx electron-builder --mac dmg --x64 --arm64 --publish never
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
       - uses: actions/upload-artifact@v4
