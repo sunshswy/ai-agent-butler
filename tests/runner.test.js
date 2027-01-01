@@ -65,10 +65,13 @@ macTest('expandHome：mac/Linux 主目录按正斜杠展开', () => {
   assert.equal(expandHome('/opt/tools', '/Users/t'), '/opt/tools');
 });
 
-test('buildEnv：PATH = 原 PATH + 已知目录 + 配方的额外目录', () => {
+winTest('buildEnv：Windows 的 PATH = 原 PATH + 已知目录 + 配方的额外目录', () => {
   const env = buildEnv('win32', ['~/.kimi-code/bin', 'D:\\tools'], 'C:\\Users\\T U');
   const parts = env.PATH.split(';');
   for (const d of ['C:\\Program Files\\nodejs', 'C:\\Users\\T U\\AppData\\Roaming\\npm', 'C:\\Users\\T U\\.local\\bin', 'C:\\Users\\T U\\.kimi-code\\bin', 'D:\\tools']) assert.ok(parts.includes(d), d);
+});
+
+macTest('buildEnv：mac 的 PATH = 原 PATH + 已知目录 + 配方的额外目录', () => {
   const mac = buildEnv('darwin', [], '/Users/t').PATH.split(':');
   assert.ok(mac.includes('/opt/homebrew/bin') && mac.includes('/Users/t/.npm-global/bin'));
 });
